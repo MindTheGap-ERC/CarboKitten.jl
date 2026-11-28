@@ -21,3 +21,5 @@ scratch
 notebooks
 *.cov
 Manifest.toml
+
+.brei_history

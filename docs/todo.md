@@ -21,6 +21,8 @@ Output can be written to HDF5 files or memory. There's a range of options for po
 
 The rest of the documentation is sometimes still a bit scattered. We're aiming to have a user targeted manual in `docs/src/manual`, although that is currently still scattered (see `docs/make.jl` for the index). A set of how-to, or case based examples in `docs/src/cases` is well under way.
 
+To run examples you need to activate `workenv`, which includes extra dependencies like `Makie`.
+
 Past Milestones
 ---------------
 
@@ -36,6 +38,8 @@ Past Milestones
 Done since Latest Milestone
 ---------------------------
 
+- Examples updated to the current API (`BenthicProduction`, `lithification_time`, `CustomProductionModel.jl` on `requires`/`record_type`), tabular insolation fixed, and the `brei` workflow (`uv run brei figures`) runs without errors again. PR #296, part of issue #216.
+
 Tasks Remaining
 ---------------
 
@@ -45,7 +49,7 @@ The following is a list of tasks, not always with a issue attached. Before an is
 
 - [ ] Compactification (dynamic), and flexing (post-processing?). This could be achieved by adding a compactification component. This component adds a new field to the state, where for each cell in a 3-dimensional buffer we need to track its physical height (in contrast to the current sediment buffer, which treats a fixed height and mass as identical units of meters). In this case we need to check that the buffer doesn't overflow, or at the least that any sediment leaving the buffer is fully compactified. The `bathymetry` needs to be updated to model the additional subsidence caused by compactification.
 - [ ] Highstand shedding. The idea is that production in shallow regions gets transported much further because sediment gets suspended in the entire water column, and is transported out by undercurrents. This transport mechanism is different from our current model, which assumes that the transport happens close to the sea floor (call this benthic transport). We'd need to add a second active layer that quantifies pelagic transport. We need to consult the literature on what is needed here, but I assume the finer granules get suspended here and are transported out by a large diffusion coefficient, and this transport being less dependent on slope steepness, so explicit diffusion is what's needed here.
-- [ ] Denudation as an `AbstractDenudation` role, with one component per denudation model (`ChemicalDissolution`, `PhysicalErosion`, `EmpiricalDenudation`, `NoDenudation` as default). Once `NoDenudation` is the default, `WithDenudation` can be merged into ALCAP and `WithoutCADenudation` into `WithoutCA`. Coordinate with ongoing denudation work. Issue #293 (supersedes #225).
+- [ ] Denudation as an `AbstractDenudation` role, with one component per denudation model (`ChemicalDissolution`, `PhysicalErosion`, `EmpiricalDenudation`, `NoDenudation` as default). Once `NoDenudation` is the default, `WithDenudation` can be merged into ALCAP and `WithoutCADenudation` into `WithoutCA`. Coordinate with ongoing denudation work. Also add the denudation run scripts in `examples/model/denudation_coupled` to the Entangled workflow (they need separate output files), and settle the erodibility unit in the physical erosion slope plot, which is out of the `brei` workflow until then. Issue #293 (supersedes #225, includes #142).
 - [ ] Temperature and saturation-index dependent kinetics for chemical dissolution. Fits in the `ChemicalDissolution` component of #293. Issue #66.
 - [ ] Carbonate factory delay: a factory density state variable that dies off under subaerial exposure and regrows after resubmersion. Issue #112.
 - [ ] Use critical angle theory to determine the amount of entrained sediment in the active layer. Issue #101.
@@ -66,9 +70,9 @@ The following is a list of tasks, not always with a issue attached. Before an is
 
 - [ ] We need to be very explicit about naming and add a section in the manual about this.
 - [ ] Complete the user manual, rearrange the files to reflect this arrangement.
-- [ ] Remove dead code, issue #144. `Vectors` and the dead `Boxes` code are handled in PR #292 (open). Remaining: `Utility.select` and `src/Transport/ActiveLayer.jl`.
-- [ ] Improve test coverage, issue #143. Remaining: `DataSets`, `Skeleton`, `CAProduction`, `ActiveLayer` header metadata, and a full `run_model` test for `WithDenudation`.
-- [ ] Update the examples that still use the old facies API (10 scripts, plus `CustomProductionModel.jl` still on `@compose`), and add the denudation run scripts to the Entangled workflow. Bring the `brei` workflow (`uv run brei figures`) up to date and run it in CI before making a release; `.entangled/tasks.json` was missing after tangling with Entangled 2.5.0. Issue #216 (includes #142).
+- [x] Remove dead code, issue #144. `Vectors` and the dead `Boxes` code are handled in PR #292 (open). Remaining: `Utility.select` and `src/Transport/ActiveLayer.jl`.
+- [ ] Improve test coverage, issue #143. Remaining: `DataSets`, `Skeleton`, `CAProduction`, `ActiveLayer` header metadata, and a full `run_model` test for `WithDenudation`. `Skeleton` is done.
+- [ ] Run the `brei` workflow (`uv run brei figures`) in CI before making a release, e.g. as a manually triggered workflow or on a release branch/tag. Note that `brei` exits with code 0 even when jobs fail, so CI needs to detect failures some other way. Issue #216.
 - [ ] Examples for initial topography: multi-linear ramp, conic (atoll), Gaussian random fields. Issue #177.
 - [ ] Emphasise ALCAP as the main model in the docs. Wait for #293, which merges the denudation models into ALCAP. Issue #118.
 - [ ] Grid edge effect at the landward edge, and artefacts in narrow boxes (10 cells wide). Reports predate v0.8.0; re-check on the current version first. Issue #91 (includes #227).

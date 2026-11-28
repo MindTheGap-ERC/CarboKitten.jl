@@ -5,8 +5,19 @@ using Logging
 using Unitful
 using ModuleMixins.Procedural: Composite
 
+"""
+    default_logger(io::IO=stderr)
+
+Logger used for CarboKitten output. On an interactive terminal this is a
+`TerminalLogger`, which renders progress bars. Otherwise (e.g. when output is
+piped or written to a file) a plain `ConsoleLogger` is used, which drops
+progress records and does not emit ANSI escape codes for them.
+"""
+default_logger(io::IO=stderr) =
+    io isa Base.TTY ? TerminalLogger(io, right_justify=80) : ConsoleLogger(io)
+
 function init()
-    global_logger(TerminalLogger(right_justify=80))
+    global_logger(default_logger())
     @info """
     # Welcome to CarboKitten!
     """

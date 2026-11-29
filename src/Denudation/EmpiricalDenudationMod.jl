@@ -13,8 +13,11 @@ function empirical_denudation(precip::Float64, slope::Any)
     local b = 141.1
     local c = 2.5
     local d = 2.6
-    a .* (precip ./ (b .+ precip)) .+ (c .* (slope ./ (d .+ slope))) + (a .* (precip ./ (b .+ precip)) .* (c .* (slope ./ (d .+ slope)))) .* u"m/Myr"
-
+    # precipitation is given in m/yr, the fit uses mm/yr
+    local P = precip * 1000
+    local p_term = a * P / (b + P)
+    local s_term = c * slope / (d + slope)
+    (p_term + s_term + p_term * s_term) * u"m/Myr"
 end
 # ~/~ end
 # ~/~ begin <<docs/src/denudation/empirical.md#empirical-denudation>>[1]
@@ -25,7 +28,7 @@ end
 # ~/~ begin <<docs/src/denudation/empirical.md#empirical-denudation>>[2]
 function slope_kernel(w::Any, cellsize::Float64)
     dzdx = (-w[1, 1] - 2 * w[2, 1] - w[3, 1] + w[1, 3] + 2 * w[2, 3] + w[3, 3]) / (8 * cellsize)
-    dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[1, 1]) / (8 * cellsize)
+    dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[3, 3]) / (8 * cellsize)
 
     if abs(w[2, 2]) <= min.(abs.(w)...)
         return 0.0

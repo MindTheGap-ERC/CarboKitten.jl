@@ -13,7 +13,6 @@ function empirical_denudation(precip::Float64, slope::Any)
     local b = 141.1
     local c = 2.5
     local d = 2.6
-    # precipitation is given in m/yr, the fit uses mm/yr
     local P = precip * 1000
     local p_term = a * P / (b + P)
     local s_term = c * slope / (d + slope)

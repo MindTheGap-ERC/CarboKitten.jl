@@ -90,7 +90,7 @@ const Amount = typeof(1.0u"m")
 
 <<physical-erosion>>
 
-function redistribution_kernel(w::Array{Float64}, cellsize::Float64)
+function redistribution_kernel(w::AbstractArray, cellsize)
     s = zeros(Float64, (3, 3))
     s[1, 1] = (w[1, 1] - w[2, 2]) / cellsize
     s[1, 2] = (w[1, 2] - w[2, 2]) / cellsize / sqrt(2)
@@ -112,12 +112,13 @@ function redistribution_kernel(w::Array{Float64}, cellsize::Float64)
     end
 end
 
-function mass_erosion(box::Box{BT}, denudation_mass, water_depth::Array{Float64}, i::CartesianIndex) where {BT<:Boundary{2}}
-    wd = zeros(Float64, 3, 3)
+# is this a stencil operation? why not using stencil
+function mass_erosion(box::Box{BT}, denudation_mass, water_depth, i::CartesianIndex) where {BT<:Boundary{2}}
+    wd = zeros(typeof(1.0u"m"), 3, 3)
     for (k, Δi) in enumerate(CartesianIndices((-1:1, -1:1)))
         wd[k] = offset_value(BT, water_depth, i, Δi)
     end
-    cell_size = box.phys_scale ./ u"m"
+    cell_size = box.phys_scale
 
     return (redistribution_kernel(wd, cell_size) .* denudation_mass[i])
 end
@@ -147,11 +148,11 @@ function total_mass_redistribution(box::Box{BT}, denudation_mass, water_depth) w
 
 end
 
-function denudation(::Box, p::PhysicalErosion, water_depth::Array{Float64}, slope, facies, state)
+function denudation(::Box, p::PhysicalErosion, water_depth, slope, facies, state)
     denudation_rate = zeros(typeof(1.0u"m/Myr"), size(state.sediment_thickness)...)
 
     for idx in CartesianIndices(state.sediment_thickness)
-        if water_depth[idx] <= 0 && state.sediment_thickness[idx] > 0.0u"m"
+        if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
             f = dominant_facies(state, idx, p.peek_depth)
             denudation_rate[idx] = physical_erosion(slope[idx], facies[f].infiltration_coefficient, facies[f].erodibility)
         end

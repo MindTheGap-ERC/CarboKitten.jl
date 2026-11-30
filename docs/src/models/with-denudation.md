@@ -65,8 +65,7 @@ function step!(input::Input)
         end
 
         wd = local_water_depth(state)
-        w = wd ./ u"m"
-        slopefn(w, slope, input.box.phys_scale ./ u"m")
+        slopefn(wd, slope, input.box.phys_scale)
 
         p = produce(state, wd)
         d = disintegrate!(state)
@@ -81,7 +80,7 @@ function step!(input::Input)
         state.active_layer .-= deposit
 
         # subaerial: denudation and redistribution
-        denudation_mass = denudate(state, w, slope)
+        denudation_mass = denudate(state, wd, slope)
         if denudation_mass !== nothing
             denudation_mass = denudation_mass |>
                 x -> min.(x, state.sediment_thickness)
@@ -89,7 +88,7 @@ function step!(input::Input)
 
             d .+= denuded_sediment
 
-            redistribution_mass = redistribute(state, w, denuded_sediment)
+            redistribution_mass = redistribute(state, wd, denuded_sediment)
             if redistribution_mass !== nothing
                 # redistribution returns a 3D facies array in meters
                 push!(state, redistribution_mass)

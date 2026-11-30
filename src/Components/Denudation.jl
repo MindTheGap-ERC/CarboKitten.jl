@@ -23,7 +23,7 @@
     end
 
     function slope_function(input::AbstractInput, box::Box{BT}) where {BT<:Boundary}
-        return stencil(Float64, BT, (3, 3), slope_kernel) 
+        return stencil(typeof(1.0u"m"), Float64, BT, (3, 3), slope_kernel) 
     end
 end
 # ~/~ end

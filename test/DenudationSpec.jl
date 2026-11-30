@@ -92,19 +92,20 @@ end
                     0.872733  0.208779  0.882917  0.550494   0.674066;
                     0.57987   0.619433  0.769506  0.593786   0.856186;
                     0.407728  0.469545  0.896348  0.473817   0.797112;
-                    0.610194  0.921632  0.322729  0.0103646  0.691191]
+                    0.610194  0.921632  0.322729  0.0103646  0.691191].*u"m"
 
-    water_depth_flat = -0.5 .* ones(5,5)
-    
+    water_depth_flat = -0.5 .* ones(5,5) .* u"m"
+
 
     # Dissolution
     INPUT_HCO2 = denudation_test_input(DENUDATION_HIGH_CO2, water_depth)
 
-    slope = rand(Float64, 5, 5)
-    slopefn = stencil(Float64, Periodic{2}, (3, 3), slope_kernel)
-    slopefn(water_depth, slope, INPUT_HCO2.box.phys_scale ./u"m")
+    slope = Array{Float64}(undef, INPUT_HCO2.box.grid_size...)
+    slopefn = stencil(typeof(1.0u"m"), Float64, Periodic{2}, (3, 3), slope_kernel)
+
+    slopefn(water_depth, slope, INPUT_HCO2.box.phys_scale)
     slope_flat = zeros(Float64,5,5)
-    slopefn(water_depth_flat, slope_flat, INPUT_HCO2.box.phys_scale ./u"m")
+    slopefn(water_depth_flat, slope_flat, INPUT_HCO2.box.phys_scale)
 
     STATE_HCO2 = WD.initial_state(INPUT_HCO2)
     denudation_mass_HCO2 = denudation(INPUT_HCO2)(STATE_HCO2, water_depth, slope)

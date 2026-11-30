@@ -19,15 +19,16 @@ We can see that both the slope and precipitation increase the denudation rates (
 Therefore, we could use the function form of $D = P \times  S$, where $D$ is the denudation rate, $P$ parameterizes the effects of precipitation and $S$ the effects of slope. By doing so, we can consider both effects. Such formula structure is similar to RUSLE (Revised Universal Soil Loss Equation) model, a widely used Landscape Evolution Model (LEM) (e.g., [thapa_spatial_2020](@cite)). We use [sigmoidal function](https://en.wikipedia.org/wiki/Sigmoid_function) to approximate the influence of $P$ or $S$ on $D$, by fitting the function with the observed data and rendering parameters `a`, `b`, `c`, `d`, `e`, `f`. These are impleted as `empirical_denudation`. 
 
 ``` {.julia #empirical-denudation}
-function empirical_denudation(precip::Float64, slope::Any)
+function empirical_denudation(precip, slope)
     local a = 9.1363
-    local b = -0.008519
-    local c = 580.51
+    local b = -0.008519u"yr/mm"
+    local c = 580.51u"mm/yr"
     local d = 9.0156
     local e = -0.1245
     local f = 4.91086
-    (a ./ (1 .+ exp.(b .* (precip .* 1000 .- c)))) .* (d ./ (1 .+ exp.(e .* (slope .- f)))) .* u"m/Myr"
+    (a ./ (1 .+ exp.(b .* ((precip|>u"mm/yr") .- c)))) .* (d ./ (1 .+ exp.(e .* (slope .- f)))) .* u"m/Myr"
 end
+
 ```
 This produces the following curve for denudation rate as a function of precipitation
 ![Empirical denudation as function of precipitation](../fig/EmpiricalPrecipitation.png)
@@ -86,7 +87,7 @@ end
 The slope for each cell is calculated by comparing the height (or water-depth) with the neighboring 8 cells, and is implemented in function `slope_kernel`. The slope is returned in degrees of inclination. This approach has been widely used in industry and [ArcGis: how slope works](https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/how-slope-works.htm) is an example.
 
 ``` {.julia #empirical-denudation}
-function slope_kernel(w::Any, cellsize::Float64)
+function slope_kernel(w::AbstractMatrix, cellsize)
     dzdx = (-w[1, 1] - 2 * w[2, 1] - w[3, 1] + w[1, 3] + 2 * w[2, 3] + w[3, 3]) / (8 * cellsize)
     dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[1, 1]) / (8 * cellsize)
 
@@ -112,12 +113,12 @@ export slope_kernel
 <<empirical-denudation>>
 
 function denudation(::Box, p::EmpiricalDenudation, water_depth, slope, facies, state)
-    precip = p.precip ./ u"m/yr"
+    precip = p.precip
     denudation_rate = zeros(typeof(1.0u"m/Myr"), size(slope)...)
 
     for idx in CartesianIndices(state.sediment_thickness)
         # empirical has no facies dependence
-        if water_depth[idx] <= 0 && state.sediment_thickness[idx] > 0.0u"m"
+        if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
             denudation_rate[idx] = empirical_denudation.(precip, slope[idx])
         end
     end

@@ -7,6 +7,7 @@ CarboKitten.Box
 TimeProperties
 time_axis
 n_steps
+CarboKitten.default_logger
 ```
 
 ## Production

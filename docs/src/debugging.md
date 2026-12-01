@@ -19,10 +19,9 @@ You can enable diagnostic mode by setting `diagnostics = true` in the input sett
 ``` {.julia file=src/Components/Diagnostics.jl}
 @component module Diagnostics
 
-import ...CarboKitten: get_logger
+import ...CarboKitten: get_logger, default_logger
 using ..Common
 using Logging
-using TerminalLoggers: TerminalLogger
 using LoggingExtras: TeeLogger, MinLevelLogger, FileLogger
 
 @kwdef struct Input <: InputPart
@@ -34,10 +33,10 @@ function get_logger(input::AbstractInput)
     if input.diagnostics
         io = open(input.log_file, "w+")
         file_logger = MinLevelLogger(FileLogger(input.log_file), Logging.Debug)
-        terminal_logger = TerminalLogger(right_justify=80)
+        terminal_logger = default_logger()
         return TeeLogger(file_logger, terminal_logger)
     else
-        return TerminalLogger(right_justify=80)
+        return default_logger()
     end
 end
 

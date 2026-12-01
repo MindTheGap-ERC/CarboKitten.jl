@@ -21,6 +21,77 @@ You can change your denudation approach in `const DENUDATION`.
 
 After running the examples, it is recommended to use `denudation_plot.jl` to visualize the sediment accumulation curve and the associated stratigraphic columns. You can change two `const` in the `denudation_plot.jl` as you wish.
 
+## Common features
+
+There are some functions/properties that appear in several of the dendudation models.
+
+### Slope
+
+Both the `PhysicalErosion` and `Empirical` denudation models depend in some way on the local slope at a cell (see the sections on each of the methods for specifics).  This is calculated from the `water_depth` (as the inverse of height) in the surrounding 8 cells following the same method used in [ArcGis: how slope works](https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/how-slope-works.htm).  The function `slope_kernel` implements this:
+
+```{.julia #denudation-slope}
+function slope_kernel(w::AbstractMatrix, cellsize)
+    dzdx = (-w[1, 1] - 2 * w[2, 1] - w[3, 1] + w[1, 3] + 2 * w[2, 3] + w[3, 3]) / (8 * cellsize)
+    dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[1, 1]) / (8 * cellsize)
+
+    if abs(w[2, 2]) <= min.(abs.(w)...)
+        return 0.0
+    else
+        atan(sqrt(dzdx^2 + dzdy^2)) * (180 / π)
+    end
+end
+```
+
+`slope_function` then returns a `stencil` operation that can then be used to apply this to the water depth array:
+
+```{.julia #denudation-slope}
+function slope_function(input::AbstractInput, box::Box{BT}) where {BT<:Boundary}
+    return stencil(typeof(1.0u"m"), Float64, BT, (3, 3), slope_kernel) 
+end
+```
+
+### Dominant facies
+
+In the `ChemicalDissolution` and `PhysicalErosion` models there are some parameters that are defined for each facies, e.g. the `infiltration_coefficient` or the `mass_density`, therefore when we apply denudation we need to know which facies is dominant in the material we are denudating, in order to use the correct facies' values for such parameters.  This is found by the `dominant_facies` function, which 'peeks' at the top of of the sediment buffer and returns the index of the most abundant facies:
+
+```{.julia #denudation-dominant-facies}
+function dominant_facies(state::AbstractState, i::CartesianIndex, peek_depth::Float64)
+    # look at top of the sediment buffer column, first two cells of buffer
+    buffer_facies = peek_sediment(state, i, peek_depth)
+    max_f = findmax(buffer_facies)
+
+    # we shouldn't be calling this function with an empty sediment buffer
+    if max_f[1]==0.0 || isnan(max_f[1])
+        @error "maximum facies value is $(max_f[1]), cannot find dominant facies if there's no sediment in buffer"
+    else 
+        return max_f[2]
+    end
+end
+```
+
+
+## Denudation Component
+
+```{.julia file=src/Components/Denudation.jl}
+@component module Denudation
+    @mixin Boxes, WaterDepth, SedimentBuffer, FaciesBase
+    @requires AbstractDenudation
+
+    using ..Common
+    using CarboKitten.BoundaryTrait
+    using CarboKitten.Stencil: stencil
+    using ...Denudation: AbstractDenudation, denudation, redistribution, slope_kernel
+
+    export denudation, redistribution, slope_kernel, slope_function, dominant_facies
+
+    <<denudation-slope>>
+
+    <<denudation-dominant-facies>>
+
+end
+```
+
+
 ## Tests for three modes of denudation
 
 In this module, 7 tests are implemented.
@@ -117,19 +188,7 @@ function redistribution(box::Box, param::DenudationType, denudation_mass, water_
     error("Abstract `redistribution` function called.")
 end
 
-# not sure this is the right place for this, but it's common to multiple modes of denudation
-function dominant_facies(state, i::CartesianIndex, peek_depth::Float64)
-    # look at top of the sediment buffer column, first two cells of buffer
-    buffer_facies = peek_sediment(state, i, peek_depth)
-    max_f = findmax(buffer_facies)
 
-    # we shouldn't be calling this function with an empty sediment buffer
-    if max_f[1]==0.0 || isnan(max_f[1])
-        @error "maximum facies value is $(max_f[1]), cannot find dominant facies if there's no sediment in buffer"
-    else 
-        return max_f[2]
-    end
-end
 
 end  # module
 ```

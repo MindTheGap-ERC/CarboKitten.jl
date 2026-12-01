@@ -1,29 +1,47 @@
-# ~/~ begin <<docs/src/components/denudation.md#src/Components/Denudation.jl>>[init]
+# ~/~ begin <<docs/src/denudation/denudation.md#src/Components/Denudation.jl>>[init]
 @component module Denudation
     @mixin Boxes, WaterDepth, SedimentBuffer, FaciesBase
+    @requires AbstractDenudation
+
     using ..Common
-    using CarboKitten.Denudation: DenudationType
     using CarboKitten.BoundaryTrait
     using CarboKitten.Stencil: stencil
-    using CarboKitten.Denudation: Dissolution, EmpiricalDenudation, PhysicalErosion, NoDenudation, denudation, redistribution, slope_kernel
+    using ...Denudation: AbstractDenudation, denudation, redistribution, slope_kernel
 
-    export slope_function
-    export Dissolution, EmpiricalDenudation, PhysicalErosion, NoDenudation, denudation, redistribution, slope_kernel
+    export denudation, redistribution, slope_kernel, slope_function, dominant_facies
 
-
-    @kwdef struct Facies <: FaciesPart
-        reactive_surface::typeof(1.0u"m^2/m^3") #reactive surface
-        mass_density::typeof(1.0u"kg/m^3") #density of different carb factory
-        infiltration_coefficient::Float64 #infiltration coeff
-        erodibility::typeof(1.0u"m/yr")
+    # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[init]
+    function slope_kernel(w::AbstractMatrix, cellsize)
+        dzdx = (-w[1, 1] - 2 * w[2, 1] - w[3, 1] + w[1, 3] + 2 * w[2, 3] + w[3, 3]) / (8 * cellsize)
+        dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[1, 1]) / (8 * cellsize)
+    
+        if abs(w[2, 2]) <= min.(abs.(w)...)
+            return 0.0
+        else
+            atan(sqrt(dzdx^2 + dzdy^2)) * (180 / π)
+        end
     end
-
-    @kwdef struct Input <: InputPart
-        denudation::DenudationType
-    end
-
+    # ~/~ end
+    # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[1]
     function slope_function(input::AbstractInput, box::Box{BT}) where {BT<:Boundary}
         return stencil(typeof(1.0u"m"), Float64, BT, (3, 3), slope_kernel) 
     end
+    # ~/~ end
+
+    # ~/~ begin <<docs/src/denudation/denudation.md#denudation-dominant-facies>>[init]
+    function dominant_facies(state::AbstractState, i::CartesianIndex, peek_depth::Float64)
+        # look at top of the sediment buffer column, first two cells of buffer
+        buffer_facies = peek_sediment(state, i, peek_depth)
+        max_f = findmax(buffer_facies)
+    
+        # we shouldn't be calling this function with an empty sediment buffer
+        if max_f[1]==0.0 || isnan(max_f[1])
+            @error "maximum facies value is $(max_f[1]), cannot find dominant facies if there's no sediment in buffer"
+        else 
+            return max_f[2]
+        end
+    end
+    # ~/~ end
+
 end
 # ~/~ end

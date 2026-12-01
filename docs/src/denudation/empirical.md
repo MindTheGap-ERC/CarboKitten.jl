@@ -84,20 +84,7 @@ This function needs two inputs: precipitation and slope. The precipitation is de
 end
 ```
 
-The slope for each cell is calculated by comparing the height (or water-depth) with the neighboring 8 cells, and is implemented in function `slope_kernel`. The slope is returned in degrees of inclination. This approach has been widely used in industry and [ArcGis: how slope works](https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/how-slope-works.htm) is an example.
-
-``` {.julia #empirical-denudation}
-function slope_kernel(w::AbstractMatrix, cellsize)
-    dzdx = (-w[1, 1] - 2 * w[2, 1] - w[3, 1] + w[1, 3] + 2 * w[2, 3] + w[3, 3]) / (8 * cellsize)
-    dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[1, 1]) / (8 * cellsize)
-
-    if abs(w[2, 2]) <= min.(abs.(w)...)
-        return 0.0
-    else
-        atan(sqrt(dzdx^2 + dzdy^2)) * (180 / π)
-    end
-end
-```
+TODO: mention slope calculation.
 
 Note that this mode only considers the destruction of mass and does not apply any redistribution of mass.
 
@@ -106,7 +93,6 @@ module EmpiricalDenudationMod
 
 import ..Abstract: DenudationType, denudation, redistribution
 using CarboKitten: Box
-using CarboKitten.SedimentBuffers: peek_sediment
 
 using Unitful
 export slope_kernel

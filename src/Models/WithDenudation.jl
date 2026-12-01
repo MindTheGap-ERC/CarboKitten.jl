@@ -43,7 +43,6 @@ function step!(input::Input)
     denudate = denudation(input)
     redistribute = redistribution(input)
     local_water_depth = water_depth(input)
-    #slopefn = slope_function(input, input.box)
     pf = lithification_factor(input)
     deposit = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
     dtf = input.disintegration_transfer
@@ -51,7 +50,6 @@ function step!(input::Input)
     push! = push_sediment(input)
     subside! = subsider(input)
 
-    #slope = Array{Float64}(undef, input.box.grid_size...)
     denuded_sediment = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
 
     function (state::State)
@@ -60,7 +58,6 @@ function step!(input::Input)
         end
 
         wd = local_water_depth(state)
-        #slopefn(wd, slope, input.box.phys_scale)
 
         p = produce(state, wd)
         d = disintegrate!(state)

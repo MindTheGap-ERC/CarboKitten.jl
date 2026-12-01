@@ -72,18 +72,30 @@ The redistribution of sediments after physical erosion is based on [van_de_wiel_
 
 ## Implementation
 
-``` {.julia file=src/Denudation/PhysicalErosionMod.jl}
-module PhysicalErosionMod
+``` {.julia file=src/Components/PhysicalErosion.jl}
+@component module PhysicalErosion
+@mixin Boxes, FaciesBase, WaterDepth
+@implements AbstractDenudation
 
-import ..Abstract: DenudationType, denudation, redistribution, dominant_facies
-using ...Stencil: Boundary, Periodic, offset_value, offset_index, stencil
+using ..Common
+using ...Denudation: AbstractDenudation
+import ...Denudation: denudation, redistribution
+using ..Denudation: dominant_facies, slope_function
+
+using ...Stencil: Boundary, offset_value, offset_index
 using ...BoundaryTrait
+
 using CarboKitten: Box
 
 using Unitful
 
-@kwdef struct PhysicalErosion <: DenudationType 
+@kwdef struct Input <: InputPart
     peek_depth::Float64 = 2.0
+end
+
+@kwdef struct Facies <: FaciesPart
+    infiltration_coefficient::Float64 #infiltration coeff
+    erodibility::typeof(1.0u"m/yr")
 end
 
 const Amount = typeof(1.0u"m")
@@ -139,7 +151,7 @@ function total_mass_redistribution(box::Box{BT}, denudation_mass, water_depth, m
 
 end
 
-function total_mass_redistribution(box::Box{BT}, denudation_mass, water_depth) where {BT<:Boundary{2}}
+function total_mass_redistribution(box::Box{BT}, water_depth, denudation_mass) where {BT<:Boundary{2}}
     mass = zeros(Amount, length(denudation_mass[:,1,1]), box.grid_size...)
     @views for f in 1:length(denudation_mass[:,1,1])
         total_mass_redistribution(box, denudation_mass[f,:,:], water_depth, mass[f,:,:])
@@ -148,21 +160,50 @@ function total_mass_redistribution(box::Box{BT}, denudation_mass, water_depth) w
 
 end
 
+
+function denudation(input::Input)
+    dt = input.time.Δt
+    dx = input.box.phys_scale
+    slopefn = slope_function(input, input.box)
+    facies = input.facies
+    peek_depth = input.peek_depth
+
+    slope = Array{Float64}(undef, input.box.grid_size...)
+    denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
+
+    return function(state::AbstractState, water_depth)
+        slopefn(water_depth, slope, dx)
+
+        for idx in CartesianIndices(state.sediment_thickness)
+            if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
+                f = dominant_facies(state, idx, peek_depth)
+                denudation_rate[idx] = physical_erosion(slope[idx], facies[f].infiltration_coefficient, facies[f].erodibility)
+            end
+        end
+        return denudation_rate.*dt
+    end
+end
+
+"""
 function denudation(::Box, p::PhysicalErosion, water_depth, slope, facies, state)
     denudation_rate = zeros(typeof(1.0u"m/Myr"), size(state.sediment_thickness)...)
 
     for idx in CartesianIndices(state.sediment_thickness)
         if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
-            f = dominant_facies(state, idx, p.peek_depth)
+            f = dominant_facies(state, idx, peek_depth)
             denudation_rate[idx] = physical_erosion(slope[idx], facies[f].infiltration_coefficient, facies[f].erodibility)
         end
     end
 
     return denudation_rate
 end
+"""
+function redistribution(input::Input)
+    box = input.box
 
-function redistribution(box::Box{BT}, p::PhysicalErosion, denudation_mass, water_depth) where {BT<:Boundary}
-    return total_mass_redistribution(box, denudation_mass, water_depth)
+    return function (state::AbstractState, water_depth, denudation_mass)
+        return total_mass_redistribution(box, water_depth, denudation_mass)
+    end
 end
 
 end

@@ -10,10 +10,8 @@ using ..Denudation: dominant_facies
 
 using CarboKitten: Box
 
-import ModuleMixins.Procedural: default_implementation
 
 using Unitful
-
 
 @kwdef struct Input <: InputPart
     temp::typeof(1.0u"K")
@@ -65,7 +63,7 @@ function dissolution(temp, precip, pco2, alpha, water_depth, facies)
 end
 # ~/~ end
 
-function denudation(input::AbstractInput)
+function denudation(input::Input)
     temp = input.temp
     precip = input.precip
     pco2 = input.pco2
@@ -74,6 +72,9 @@ function denudation(input::AbstractInput)
     denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
     facies = input.facies
     peek_depth = input.peek_depth
+
+    # we should do the karst_params and most of the equilibrium calc out here
+    # they don't depend on anything that changes in time?
 
     return function(state::AbstractState, water_depth)
         for idx in CartesianIndices(state.sediment_thickness)
@@ -88,13 +89,11 @@ function denudation(input::AbstractInput)
 end
 
 
-function redistribution(input::AbstractInput)
+function redistribution(input::Input)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
     end
 end
-
-default_implementation(::Type{AbstractDenudation}) = ChemicalDissolution
 
 end
 # ~/~ end

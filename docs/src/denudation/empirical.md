@@ -76,28 +76,56 @@ EmpiricalSpec.main()
 </details>
 ```
 
-This function needs two inputs: precipitation and slope. The precipitation is defined as an input parameter in `EmpiricalDenudation`.
-
-``` {.julia #empirical-denudation}
-@kwdef struct EmpiricalDenudation <: DenudationType
-    precip::typeof(1.0u"m/yr")
-end
-```
 
 TODO: mention slope calculation.
 
 Note that this mode only considers the destruction of mass and does not apply any redistribution of mass.
 
-``` {.julia file=src/Denudation/EmpiricalDenudationMod.jl}
-module EmpiricalDenudationMod
+``` {.julia file=src/Components/EmpiricalDenudation.jl}
+@component module EmpiricalDenudation
+@mixin Boxes, FaciesBase, WaterDepth
+@implements AbstractDenudation
 
-import ..Abstract: DenudationType, denudation, redistribution
+using ..Common
+using ...Denudation: AbstractDenudation
+import ...Denudation: denudation, redistribution
+using ..Denudation: slope_function
+
 using CarboKitten: Box
 
 using Unitful
-export slope_kernel
+
+@kwdef struct Input <: InputPart
+    precip::typeof(1.0u"m/yr")
+end
+
+struct Facies <: FaciesPart end
+
 <<empirical-denudation>>
 
+function denudation(input::Input)
+    precip = input.precip
+    slopefn = slope_function(input, input.box)
+    dx = input.box.phys_scale
+    dt = input.time.Δt
+
+    slope = Array{Float64}(undef, input.box.grid_size...)
+    denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
+
+    return function(state::AbstractState, water_depth)
+        slopefn(water_depth, slope, dx)
+
+        for idx in CartesianIndices(state.sediment_thickness)
+            # empirical has no facies dependence
+            if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
+                denudation_rate[idx] = empirical_denudation.(precip, slope[idx])
+            end
+        end
+        return denudation_rate.*dt
+    end
+end
+
+"""
 function denudation(::Box, p::EmpiricalDenudation, water_depth, slope, facies, state)
     precip = p.precip
     denudation_rate = zeros(typeof(1.0u"m/Myr"), size(slope)...)
@@ -110,9 +138,12 @@ function denudation(::Box, p::EmpiricalDenudation, water_depth, slope, facies, s
     end
     return denudation_rate
 end
+"""
 
-function redistribution(::Box, p::EmpiricalDenudation, denudation_mass, water_depth)
-    return nothing
+function redistribution(input::Input)
+    return function (state::AbstractState, water_depth, denuded_sediment)
+        return nothing
+    end
 end
 
 end

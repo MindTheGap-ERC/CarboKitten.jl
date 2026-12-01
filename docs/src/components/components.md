@@ -138,7 +138,10 @@ include("Components/InitialSediment.jl")
 include("Components/ActiveLayer.jl")
 
 include("Components/Denudation.jl")
+include("Components/NoDenudation.jl")
 include("Components/ChemicalDissolution.jl")
+include("Components/EmpiricalDenudation.jl")
+include("Components/PhysicalErosion.jl")
 
 include("Components/Output.jl")
 

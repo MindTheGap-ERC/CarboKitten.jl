@@ -1,19 +1,29 @@
 module Denudation
 
-include("./Denudation/Abstract.jl")
-include("./Denudation/DissolutionMod.jl")
-include("./Denudation/NoDenudationMod.jl")
-include("./Denudation/PhysicalErosionMod.jl")
-include("./Denudation/EmpiricalDenudationMod.jl")
+export AbstractDenudation, denudation, redistribution
+
+using ModuleMixins.Procedural: component
+using ..CarboKitten: AbstractInput
+
+"""
+
+AbstractDenudation
+
+Role for components that implement a denudation model.
+
+"""
+abstract type AbstractDenudation end
 
 
+function denudation end
 
-using .Abstract: DenudationType, denudation, redistribution
-using .DissolutionMod: Dissolution
-using .EmpiricalDenudationMod: EmpiricalDenudation, slope_kernel
-using .PhysicalErosionMod: PhysicalErosion
-using .NoDenudationMod: NoDenudation
 
-export Dissolution, EmpiricalDenudation, PhysicalErosion, NoDenudation, denudation, redistribution, slope_kernel
+function redistribution end
+
+denudation(input::AbstractInput, args...) = 
+    denudation(component(input, AbstractDenudation), args...)
+
+redistribution(input::AbstractInput, args...) =
+    redistribution(component(input, AbstractDenudation), args...)
 
 end

@@ -25,7 +25,9 @@ include("Components/CopyingSedimentBuffer.jl")
 include("Components/CircularSedimentBuffer.jl")
 include("Components/InitialSediment.jl")
 include("Components/ActiveLayer.jl")
+
 include("Components/Denudation.jl")
+include("Components/ChemicalDissolution.jl")
 
 include("Components/Output.jl")
 

@@ -235,22 +235,35 @@ The dedudation rates calculated from this function for varying temperature and w
 
 ## Implementation
 
-``` {.julia file=src/Denudation/DissolutionMod.jl}
-module DissolutionMod
+``` {.julia file=src/Components/ChemicalDissolution.jl}
+@component module ChemicalDissolution
+@mixin Boxes, FaciesBase, WaterDepth
+@implements AbstractDenudation
 
-import ..Abstract: DenudationType, denudation, redistribution, dominant_facies
-using ...BoundaryTrait: Boundary
+using ..Common
+using ...Denudation: AbstractDenudation
+import ...Denudation: denudation, redistribution
+using ..Denudation: dominant_facies
+
 using CarboKitten: Box
 
-export Dissolution
+import ModuleMixins.Procedural: default_implementation
+
 using Unitful
 
-@kwdef struct Dissolution <: DenudationType
+
+@kwdef struct Input <: InputPart
     temp::typeof(1.0u"K")
     precip::typeof(1.0u"m/yr")
     pco2::typeof(1.0u"atm")
     reactionrate::typeof(1.0u"m/yr")
-    peek_depth::Float64 = 2.0
+    peek_depth::Float64 = 2.0 # should this be just the height above SL of rock?
+end
+
+@kwdef struct Facies <: FaciesPart
+    reactive_surface::typeof(1.0u"m^2/m^3") #reactive surface
+    mass_density::typeof(1.0u"kg/m^3") #density of different carb factory
+    infiltration_coefficient::Float64 #infiltration coeff
 end
 
 <<karst-parameter-function>>
@@ -260,26 +273,36 @@ end
 
 <<karst-dissolution-function>>
 
-function denudation(::Box{BT}, p::Dissolution, water_depth, slope, facies, state) where {BT<:Boundary}
-    temp = p.temp
-    precip = p.precip
-    pco2 = p.pco2
-    reactionrate = p.reactionrate
-    denudation_rate = zeros(typeof(1.0u"m/Myr"), size(state.sediment_thickness)...)
+function denudation(input::AbstractInput)
+    temp = input.temp
+    precip = input.precip
+    pco2 = input.pco2
+    reactionrate = input.reactionrate
+    dt = input.time.Δt
+    denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
+    facies = input.facies
+    peek_depth = input.peek_depth
 
-    for idx in CartesianIndices(state.sediment_thickness)
-        # only apply denudation if exposed and sediment is present
-        if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
-            f = dominant_facies(state, idx, p.peek_depth)
-            denudation_rate[idx] = dissolution(temp, precip, pco2, reactionrate, water_depth[idx], facies[f])
+    return function(state::AbstractState, water_depth)
+        for idx in CartesianIndices(state.sediment_thickness)
+            # only apply denudation if exposed and sediment is present
+            if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
+                f = dominant_facies(state, idx, peek_depth)
+                denudation_rate[idx] = dissolution(temp, precip, pco2, reactionrate, water_depth[idx], facies[f])
+            end
         end
+        return denudation_rate.*dt
     end
-    return denudation_rate
 end
 
-function redistribution(box::Box{BT}, p::Dissolution, denudation_mass, water_depth) where {BT<:Boundary}
-    return nothing
+
+function redistribution(input::AbstractInput)
+    return function (state::AbstractState, water_depth, denuded_sediment)
+        return nothing
+    end
 end
+
+default_implementation(::Type{AbstractDenudation}) = ChemicalDissolution
 
 end
 ```

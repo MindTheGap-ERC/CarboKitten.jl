@@ -7,14 +7,13 @@ using ..Common
 using ..FaciesBase: n_facies
 using ..SedimentBuffer: push_sediment, pop_sediment
 using ..ActiveLayer: lithification_factor
-using ..Denudation: slope_function, denudation, redistribution
+using ..Denudation: denudation, redistribution
 using ..Production: uniform_production
 using ..TimeIntegration
 using ..WaterDepth
 using ...Stencil
 using ...BoundaryTrait
 using ...Output: Frame
-using ...Denudation.EmpiricalDenudationMod: slope_kernel
 
 # The model composes the records of its components. These are defined in the
 # model module itself, so `requires` is defined first, instead of using
@@ -42,7 +41,7 @@ function step!(input::Input)
     denudate = denudation(input)
     redistribute = redistribution(input)
     local_water_depth = water_depth(input)
-    slopefn = slope_function(input, input.box)
+    #slopefn = slope_function(input, input.box)
     pf = lithification_factor(input)
     deposit = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
     dtf = input.disintegration_transfer
@@ -50,12 +49,12 @@ function step!(input::Input)
     pop! = pop_sediment(input)
     subside! = subsider(input)
     
-    slope = Array{Float64}(undef, input.box.grid_size...)
+    #slope = Array{Float64}(undef, input.box.grid_size...)
     denuded_sediment = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
 
     function (state::State)
         wd = local_water_depth(state)
-        slopefn(wd, slope, input.box.phys_scale)
+        #slopefn(wd, slope, input.box.phys_scale)
 
         p = produce(state, wd)
         d = disintegrate!(state)
@@ -70,7 +69,7 @@ function step!(input::Input)
         state.active_layer .-= deposit
         
         # denudation and redistribution 
-        denudation_mass = denudate(state, wd, slope)
+        denudation_mass = denudate(state, wd)
         if denudation_mass !== nothing
             denudation_mass = denudation_mass |>
                 x -> min.(x, state.sediment_thickness)

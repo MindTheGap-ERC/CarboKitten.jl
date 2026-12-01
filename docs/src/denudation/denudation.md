@@ -80,9 +80,10 @@ end
     using ..Common
     using CarboKitten.BoundaryTrait
     using CarboKitten.Stencil: stencil
-    using ...Denudation: AbstractDenudation, denudation, redistribution, slope_kernel
+    using ...Denudation: AbstractDenudation, denudation, redistribution
+    using ...SedimentBuffers: peek_sediment
 
-    export denudation, redistribution, slope_kernel, slope_function, dominant_facies
+    export slope_kernel, slope_function, dominant_facies
 
     <<denudation-slope>>
 
@@ -145,6 +146,7 @@ using Unitful
 
 abstract type DenudationType end
 
+
 """
     denudation(box, param, state)
 
@@ -156,8 +158,9 @@ Returns denudation mass in units of meters.
 function denudation(input)
 
     function (state, water_depth, slope)
+        # this logic isn't required, just let it return nothing!
         if denudation(input.box, input.denudation, water_depth, slope, input.facies, state) !== nothing
-        return denudation(input.box, input.denudation, water_depth, slope, input.facies, state) .* input.time.Δt
+        return denudation(input.box, input.denudation, water_depth, slope, input.facies, state) .* input.time.Δt # this needs to move into the actual functions!
         else
         return nothing
         end

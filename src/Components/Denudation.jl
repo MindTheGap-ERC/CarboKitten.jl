@@ -6,9 +6,10 @@
     using ..Common
     using CarboKitten.BoundaryTrait
     using CarboKitten.Stencil: stencil
-    using ...Denudation: AbstractDenudation, denudation, redistribution, slope_kernel
+    using ...Denudation: AbstractDenudation, denudation, redistribution
+    using ...SedimentBuffers: peek_sediment
 
-    export denudation, redistribution, slope_kernel, slope_function, dominant_facies
+    export slope_kernel, slope_function, dominant_facies
 
     # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[init]
     function slope_kernel(w::AbstractMatrix, cellsize)

@@ -9,6 +9,7 @@ using Unitful
 
 abstract type DenudationType end
 
+
 """
     denudation(box, param, state)
 
@@ -20,8 +21,9 @@ Returns denudation mass in units of meters.
 function denudation(input)
 
     function (state, water_depth, slope)
+        # this logic isn't required, just let it return nothing!
         if denudation(input.box, input.denudation, water_depth, slope, input.facies, state) !== nothing
-        return denudation(input.box, input.denudation, water_depth, slope, input.facies, state) .* input.time.Δt
+        return denudation(input.box, input.denudation, water_depth, slope, input.facies, state) .* input.time.Δt # this needs to move into the actual functions!
         else
         return nothing
         end
@@ -52,19 +54,7 @@ function redistribution(box::Box, param::DenudationType, denudation_mass, water_
     error("Abstract `redistribution` function called.")
 end
 
-# not sure this is the right place for this, but it's common to multiple modes of denudation
-function dominant_facies(state, i::CartesianIndex, peek_depth::Float64)
-    # look at top of the sediment buffer column, first two cells of buffer
-    buffer_facies = peek_sediment(state, i, peek_depth)
-    max_f = findmax(buffer_facies)
 
-    # we shouldn't be calling this function with an empty sediment buffer
-    if max_f[1]==0.0 || isnan(max_f[1])
-        @error "maximum facies value is $(max_f[1]), cannot find dominant facies if there's no sediment in buffer"
-    else 
-        return max_f[2]
-    end
-end
 
 end  # module
 # ~/~ end

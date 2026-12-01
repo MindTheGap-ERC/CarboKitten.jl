@@ -1,7 +1,7 @@
 .PHONY: run-daemon figures serve-docs docs test
 
 figures:
-	poetry run brei figures
+	uv run brei figures
 
 run-daemon:
 	julia --project=workenv --startup-file=no -e 'using Revise; using DaemonMode; serve()'

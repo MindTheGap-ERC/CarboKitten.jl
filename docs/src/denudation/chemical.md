@@ -242,7 +242,7 @@ The dedudation rates calculated from this function for varying temperature and w
 
 using ..Common
 using ...Denudation: AbstractDenudation
-import ...Denudation: denudation, redistribution
+import ...Denudation: denudator, redistributor
 using ..Denudation: dominant_facies
 
 using CarboKitten: Box
@@ -271,15 +271,13 @@ end
 
 <<karst-dissolution-function>>
 
-function denudation(input::Input)
+function denudator(input::Input, dt, box, facies)
     temp = input.temp
     precip = input.precip
     pco2 = input.pco2
     reactionrate = input.reactionrate
-    dt = input.time.Δt
-    denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
-    facies = input.facies
     peek_depth = input.peek_depth
+    denudation_rate = zeros(typeof(1.0u"m/Myr"), box.grid_size...)
 
     # we should do the karst_params and most of the equilibrium calc out here
     # they don't depend on anything that changes in time?
@@ -297,7 +295,7 @@ function denudation(input::Input)
 end
 
 
-function redistribution(input::Input)
+function redistributor(input::Input, box)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
     end

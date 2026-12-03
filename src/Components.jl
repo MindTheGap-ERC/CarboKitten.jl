@@ -4,7 +4,8 @@ module Components
 export Tag, TimeIntegration, Boxes, WaterDepth, FaciesBase, Production,
     CAProduction, CAFeedback, CellularAutomaton, ActiveLayer, SedimentBuffer,
     CopyingSedimentBuffer, CircularSedimentBuffer,
-    Denudation, InitialSediment, Output, Diagnostics
+    Denudation, InitialSediment, Output, Diagnostics,
+    ChemicalDissolution, PhysicalErosion, EmpiricalDenudation, NoDenudation
 
 using ModuleMixins.Syntactic: @component
 

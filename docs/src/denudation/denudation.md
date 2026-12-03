@@ -45,6 +45,7 @@ end
 `slope_function` then returns a `stencil` operation that can then be used to apply this to the water depth array:
 
 ```{.julia #denudation-slope}
+# remove the input here?
 function slope_function(input::AbstractInput, box::Box{BT}) where {BT<:Boundary}
     return stencil(typeof(1.0u"m"), Float64, BT, (3, 3), slope_kernel) 
 end
@@ -80,14 +81,23 @@ end
     using ..Common
     using CarboKitten.BoundaryTrait
     using CarboKitten.Stencil: stencil
-    using ...Denudation: AbstractDenudation, denudation, redistribution
+    using ...Denudation: AbstractDenudation, denudator, redistributor
     using ...SedimentBuffers: peek_sediment
 
-    export slope_kernel, slope_function, dominant_facies
+    export slope_kernel, slope_function, dominant_facies, denudation, redistribution
 
     <<denudation-slope>>
 
     <<denudation-dominant-facies>>
+
+    function denudation(input::AbstractInput)
+        return denudator(input, input.time.Δt, input.box, input.facies)
+    end
+
+    function redistribution(input::AbstractInput)
+        # maybe we can restructure to not need box?
+        return redistributor(input, input.box)
+    end
 
 end
 ```
@@ -144,7 +154,7 @@ TODO: describe new API/structure
 
 using ..Common
 using ...Denudation: AbstractDenudation
-import ...Denudation: denudation, redistribution
+import ...Denudation: denudator, redistributor
 
 import ModuleMixins.Procedural: default_implementation
 
@@ -152,13 +162,13 @@ struct Input <: InputPart end
 
 struct Facies <: FaciesPart end
 
-function denudation(input::Input)
+function denudator(input::Input, dt, box, facies)
     return function(state::AbstractState, water_depth)
         return nothing
     end
 end
 
-function redistribution(input::Input)
+function redistributor(input::Input, box)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
     end

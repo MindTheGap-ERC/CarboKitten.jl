@@ -28,14 +28,14 @@ export Input, Facies, BenthicProduction, PelagicProduction
 
 initial_state(input::AbstractInput) = Common.initial_state(input)
 
-function initial_frame(input::Input)
+function initial_frame(input::AbstractInput)
     dep = stack(InitialSediment.initial_sediment(input.box, f) for f in input.facies; dims=1)
     return Frame(production=zeros(Sediment,size(dep)),
                   disintegration=zeros(Sediment,size(dep)),
                   deposition=dep)
 end
 
-function step!(input::Input)
+function step!(input::AbstractInput)
     step_ca! = CellularAutomaton.step!(input)
     disintegrate! = ActiveLayer.disintegrator(input)
     produce = production(input)
@@ -52,7 +52,7 @@ function step!(input::Input)
 
     denuded_sediment = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
 
-    function (state::State)
+    function (state::AbstractState)
         if mod(state.step, input.ca_interval) == 0
             step_ca!(state)
         end

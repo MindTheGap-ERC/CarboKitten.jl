@@ -79,7 +79,7 @@ The redistribution of sediments after physical erosion is based on [van_de_wiel_
 
 using ..Common
 using ...Denudation: AbstractDenudation
-import ...Denudation: denudation, redistribution
+import ...Denudation: denudator, redistributor
 using ..Denudation: dominant_facies, slope_function
 
 using ...Stencil: Boundary, offset_value, offset_index
@@ -161,15 +161,13 @@ function total_mass_redistribution(box::Box{BT}, water_depth, denudation_mass) w
 end
 
 
-function denudation(input::Input)
-    dt = input.time.Δt
-    dx = input.box.phys_scale
-    slopefn = slope_function(input, input.box)
-    facies = input.facies
+function denudator(input::Input, dt, box, facies)
+    dx = box.phys_scale
+    slopefn = slope_function(input, box)
     peek_depth = input.peek_depth
 
-    slope = Array{Float64}(undef, input.box.grid_size...)
-    denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
+    slope = Array{Float64}(undef, box.grid_size...)
+    denudation_rate = zeros(typeof(1.0u"m/Myr"), box.grid_size...)
 
     return function(state::AbstractState, water_depth)
         slopefn(water_depth, slope, dx)
@@ -198,8 +196,7 @@ function denudation(::Box, p::PhysicalErosion, water_depth, slope, facies, state
     return denudation_rate
 end
 """
-function redistribution(input::Input)
-    box = input.box
+function redistribution(input::Input, box)
 
     return function (state::AbstractState, water_depth, denudation_mass)
         return total_mass_redistribution(box, water_depth, denudation_mass)

@@ -5,7 +5,7 @@
 
 using ..Common
 using ...Denudation: AbstractDenudation
-import ...Denudation: denudation, redistribution
+import ...Denudation: denudator, redistributor
 
 import ModuleMixins.Procedural: default_implementation
 
@@ -13,13 +13,13 @@ struct Input <: InputPart end
 
 struct Facies <: FaciesPart end
 
-function denudation(input::Input)
+function denudator(input::Input, dt, box, facies)
     return function(state::AbstractState, water_depth)
         return nothing
     end
 end
 
-function redistribution(input::Input)
+function redistributor(input::Input, box)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
     end

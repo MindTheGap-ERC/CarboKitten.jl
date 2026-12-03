@@ -6,10 +6,10 @@
     using ..Common
     using CarboKitten.BoundaryTrait
     using CarboKitten.Stencil: stencil
-    using ...Denudation: AbstractDenudation, denudation, redistribution
+    using ...Denudation: AbstractDenudation, denudator, redistributor
     using ...SedimentBuffers: peek_sediment
 
-    export slope_kernel, slope_function, dominant_facies
+    export slope_kernel, slope_function, dominant_facies, denudation, redistribution
 
     # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[init]
     function slope_kernel(w::AbstractMatrix, cellsize)
@@ -24,6 +24,7 @@
     end
     # ~/~ end
     # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[1]
+    # remove the input here?
     function slope_function(input::AbstractInput, box::Box{BT}) where {BT<:Boundary}
         return stencil(typeof(1.0u"m"), Float64, BT, (3, 3), slope_kernel) 
     end
@@ -43,6 +44,15 @@
         end
     end
     # ~/~ end
+
+    function denudation(input::AbstractInput)
+        return denudator(input, input.time.Δt, input.box, input.facies)
+    end
+
+    function redistribution(input::AbstractInput)
+        # maybe we can restructure to not need box?
+        return redistributor(input, input.box)
+    end
 
 end
 # ~/~ end

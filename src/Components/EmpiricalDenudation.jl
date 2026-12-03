@@ -5,7 +5,7 @@
 
 using ..Common
 using ...Denudation: AbstractDenudation
-import ...Denudation: denudation, redistribution
+import ...Denudation: denudator, redistributor
 using ..Denudation: slope_function
 
 using CarboKitten: Box
@@ -31,14 +31,13 @@ end
 
 # ~/~ end
 
-function denudation(input::Input)
+function denudator(input::Input, dt, box, facies)
     precip = input.precip
-    slopefn = slope_function(input, input.box)
-    dx = input.box.phys_scale
-    dt = input.time.Δt
+    slopefn = slope_function(input, box)
+    dx = box.phys_scale
+    denudation_rate = zeros(typeof(1.0u"m/Myr"), box.grid_size...)
 
-    slope = Array{Float64}(undef, input.box.grid_size...)
-    denudation_rate = zeros(typeof(1.0u"m/Myr"), input.box.grid_size...)
+    slope = Array{Float64}(undef, box.grid_size...)
 
     return function(state::AbstractState, water_depth)
         slopefn(water_depth, slope, dx)
@@ -53,22 +52,8 @@ function denudation(input::Input)
     end
 end
 
-"""
-function denudation(::Box, p::EmpiricalDenudation, water_depth, slope, facies, state)
-    precip = p.precip
-    denudation_rate = zeros(typeof(1.0u"m/Myr"), size(slope)...)
 
-    for idx in CartesianIndices(state.sediment_thickness)
-        # empirical has no facies dependence
-        if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
-            denudation_rate[idx] = empirical_denudation.(precip, slope[idx])
-        end
-    end
-    return denudation_rate
-end
-"""
-
-function redistribution(input::Input)
+function redistributor(input::Input, box)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
     end

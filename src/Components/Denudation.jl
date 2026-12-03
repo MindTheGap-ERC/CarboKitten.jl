@@ -25,7 +25,7 @@
     # ~/~ end
     # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[1]
     # remove the input here?
-    function slope_function(input::AbstractInput, box::Box{BT}) where {BT<:Boundary}
+    function slope_function(box::Box{BT}) where {BT<:Boundary}
         return stencil(typeof(1.0u"m"), Float64, BT, (3, 3), slope_kernel) 
     end
     # ~/~ end

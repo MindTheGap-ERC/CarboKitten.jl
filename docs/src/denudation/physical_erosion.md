@@ -163,7 +163,7 @@ end
 
 function denudator(input::Input, dt, box, facies)
     dx = box.phys_scale
-    slopefn = slope_function(input, box)
+    slopefn = slope_function(box)
     peek_depth = input.peek_depth
 
     slope = Array{Float64}(undef, box.grid_size...)
@@ -196,7 +196,7 @@ function denudation(::Box, p::PhysicalErosion, water_depth, slope, facies, state
     return denudation_rate
 end
 """
-function redistribution(input::Input, box)
+function redistributor(input::Input, box)
 
     return function (state::AbstractState, water_depth, denudation_mass)
         return total_mass_redistribution(box, water_depth, denudation_mass)

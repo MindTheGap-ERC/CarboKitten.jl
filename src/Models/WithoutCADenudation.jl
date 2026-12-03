@@ -25,23 +25,22 @@ const Facies = record_type(:Facies, WithoutCADenudation)
 
 export Input, Facies
 
-initial_state(input::Input) = Common.initial_state(input)
+initial_state(input::AbstractInput) = Common.initial_state(input)
 
-function initial_frame(input::Input)
+function initial_frame(input::AbstractInput)
     dep = stack(InitialSediment.initial_sediment(input.box, f) for f in input.facies; dims=1)
     return Frame(production=zeros(Sediment,size(dep)), 
                   disintegration=zeros(Sediment,size(dep)),
                   deposition=dep)
 end
 
-function step!(input::Input)
+function step!(input::AbstractInput)
     disintegrate! = ActiveLayer.disintegrator(input)
     transport! = ActiveLayer.transporter(input)
     produce = uniform_production(input)
     denudate = denudation(input)
     redistribute = redistribution(input)
     local_water_depth = water_depth(input)
-    #slopefn = slope_function(input, input.box)
     pf = lithification_factor(input)
     deposit = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
     dtf = input.disintegration_transfer
@@ -49,12 +48,10 @@ function step!(input::Input)
     pop! = pop_sediment(input)
     subside! = subsider(input)
     
-    #slope = Array{Float64}(undef, input.box.grid_size...)
     denuded_sediment = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
 
-    function (state::State)
+    function (state::AbstractState)
         wd = local_water_depth(state)
-        #slopefn(wd, slope, input.box.phys_scale)
 
         p = produce(state, wd)
         d = disintegrate!(state)

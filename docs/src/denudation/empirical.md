@@ -105,7 +105,7 @@ struct Facies <: FaciesPart end
 
 function denudator(input::Input, dt, box, facies)
     precip = input.precip
-    slopefn = slope_function(input, box)
+    slopefn = slope_function(box)
     dx = box.phys_scale
     denudation_rate = zeros(typeof(1.0u"m/Myr"), box.grid_size...)
 

@@ -90,6 +90,7 @@ using ..Common
 using ...Denudation: AbstractDenudation
 import ...Denudation: denudator, redistributor
 using ..Denudation: slope_function
+import ..Common: write_header
 
 using CarboKitten: Box
 
@@ -129,6 +130,10 @@ function redistributor(input::Input, box)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
     end
+end
+
+function write_header(::Input, input::AbstractInput, output::AbstractOutput)
+    set_attribute(output, "precip", input.precip |> in_units_of(u"m/yr"))
 end
 
 end

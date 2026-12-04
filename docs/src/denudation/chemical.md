@@ -244,6 +244,7 @@ using ..Common
 using ...Denudation: AbstractDenudation
 import ...Denudation: denudator, redistributor
 using ..Denudation: dominant_facies
+import ..Common: write_header
 
 using CarboKitten: Box
 
@@ -298,6 +299,20 @@ end
 function redistributor(input::Input, box)
     return function (state::AbstractState, water_depth, denuded_sediment)
         return nothing
+    end
+end
+
+function write_header(::Input, input::AbstractInput, output::AbstractOutput)
+    set_attribute(output, "temp", input.temp |> in_units_of(u"K"))
+    set_attribute(output, "precip", input.precip |> in_units_of(u"m/yr"))
+    set_attribute(output, "pco2", input.pco2 |> in_units_of(u"atm"))
+    set_attribute(output, "reactionrate", input.reactionrate |> in_units_of(u"m/yr"))
+
+    # and the facies part
+    for (i, f) in enumerate(input.facies)
+        set_attribute(output, "facies$(i)/reactive_surface", f.reactive_surface |> in_units_of(u"m^2/m^3"))
+        set_attribute(output, "facies$(i)/mass_density", f.mass_density|> in_units_of(u"kg/m^3"))
+        set_attribute(output, "facies$(i)/infiltration_coefficient", f.infiltration_coefficient)
     end
 end
 

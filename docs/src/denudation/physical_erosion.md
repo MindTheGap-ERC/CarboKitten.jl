@@ -81,6 +81,7 @@ using ..Common
 using ...Denudation: AbstractDenudation
 import ...Denudation: denudator, redistributor
 using ..Denudation: dominant_facies, slope_function
+import ..Common: write_header
 
 using ...Stencil: Boundary, offset_value, offset_index
 using ...BoundaryTrait
@@ -200,6 +201,13 @@ function redistributor(input::Input, box)
 
     return function (state::AbstractState, water_depth, denudation_mass)
         return total_mass_redistribution(box, water_depth, denudation_mass)
+    end
+end
+
+function write_header(::Input, input::AbstractInput, output::AbstractOutput)
+    for (i, f) in enumerate(input.facies)
+        set_attribute(output, "facies$(i)/erodibility", f.erodibility |> in_units_of(u"m/yr"))
+        set_attribute(output, "facies$(i)/infiltration_coefficient", f.infiltration_coefficient)
     end
 end
 

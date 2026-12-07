@@ -109,6 +109,7 @@ makedocs(
         ],
         "Interface" => [
             "Wave fields" => "wavefield.md",
+            "Facies Classification" => "facies-classification.md",
         ],
         "Input & Output" => [
             "Data API" => "output/abstract.md",

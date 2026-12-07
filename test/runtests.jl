@@ -61,6 +61,8 @@ TEST_PATH = mktempdir()
     include("Output/WaterDepthSpec.jl")
     include("Output/H5WriterSpec.jl")
 
+    include("FaciesClassificationSpec.jl")
+
     include("Models/CAPSpec.jl")
     include("Models/BS92Spec.jl")
     include("Models/WithoutCADenudationSpec.jl")

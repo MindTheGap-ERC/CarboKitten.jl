@@ -180,6 +180,7 @@ end
 include("./Export.jl")
 include("./Visualization.jl")
 include("./Testing.jl")
+include("./FaciesClassification.jl")
 
 using .Components.Common: in_units_of, @u_str
 using .Output.Abstract: new_output, load, load_volume, load_slice, load_column
@@ -190,6 +191,7 @@ using .Production: BenthicProduction, PelagicProduction, InterpolatedProduction,
 using .Components.WaterDepth: TimeVariableSubsidenceRate, SpaceTimeVariableSubsidenceRate
 using GeometryBasics: Vec2
 using .WaveField
+using .FaciesClassification: FaciesRule, classify_block, reclassify_data
 
 export run_model, Box, box_axes, TimeProperties, time_axis,
     Model, BS92, CAP, ALCAP, in_units_of, @u_str,
@@ -197,6 +199,7 @@ export run_model, Box, box_axes, TimeProperties, time_axis,
     Vec2, OutputSpec, MemoryOutput, new_output, n_steps,
     BenthicProduction, PelagicProduction, InterpolatedProduction, ProductionBoost,
     water_depth, stratigraphic_column, load, load_volume, load_slice, load_column,
-    TimeVariableSubsidenceRate, SpaceTimeVariableSubsidenceRate
+    TimeVariableSubsidenceRate, SpaceTimeVariableSubsidenceRate,
+    FaciesRule, classify_block, reclassify_data
 
 end # module CarboKitten

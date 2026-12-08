@@ -120,6 +120,7 @@ makedocs(
         "Visualizations" => [
             "Profiles" => "visualization/profiles.md",
             "Fence Diagram" => "visualization/fence-diagrams.md",
+            "Horizontal Maps" => "visualization/horizontal-maps.md",
             "Topography" => "visualization/topography.md",
             "Other" => "visualization.md",
         ],

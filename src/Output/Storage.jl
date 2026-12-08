@@ -13,6 +13,7 @@ export Header, Data, DataVolume, DataSlice, DataColumn, Pack, Axes, DataHeader
 export PackVolume, PackSlice, PackColumn
 export data_kind, data_sets, data_volumes, data_slices, data_columns
 export sediment_thickness, water_depth, surface_heights, stratigraphic_column
+export horizontal_section
 
 const Length = typeof(1.0u"m")
 const Time = typeof(1.0u"Myr")
@@ -314,6 +315,38 @@ function surface_heights(p::Pack{F, D}) where {F, D}
 end
 
 surface_heights(header::Header, data::Data) = surface_heights(Pack(header, data))
+
+
+# ~/~ begin <<docs/src/output/data.md#horizontal-section>>[init]
+"""
+    horizontal_section(pack::PackVolume, elevation)
+    horizontal_section(header, data, elevation)
+
+Extract sediment composition at a specified elevation
+from the preserved stratigraphy.
+"""
+function horizontal_section(p::PackVolume, elevation)
+    sc = stratigraphic_column(p)
+    h = surface_heights(p)
+    z = uconvert(u"m", elevation)
+
+    section = zeros(eltype(sc), size(sc, 1),
+                    size(sc, 2), size(sc, 3))
+
+    for j in axes(section, 3), i in axes(section, 2)
+        k = searchsortedlast(view(h, i, j, :), z)
+
+        if 1 <= k <= size(sc, 4)
+            @views section[:, i, j] .= sc[:, i, j, k]
+        end
+    end
+
+    return section
+end
+
+horizontal_section(header::Header, data::DataVolume, elevation) =
+    horizontal_section(Pack(header, data), elevation)
+# ~/~ end
 
 end
 # ~/~ end

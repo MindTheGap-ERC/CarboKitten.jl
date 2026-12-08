@@ -302,6 +302,53 @@ data_kind(_, ::Int) = :slice
 data_kind(_, _) = :volume
 data_kind(spec::OutputSpec) = data_kind(spec.slice...)
 ```
+Horizontal sections
+-------------------
+
+A horizontal section samples the preserved stratigraphy
+at a specified elevation. Unlike a time slice, it may
+intersect deposits of different ages across the model
+domain.
+
+The extraction uses `stratigraphic_column` and
+`surface_heights`, accounting for erosion and subsidence
+through the existing Data API. The resulting array has
+dimensions `(facies, x, y)`.
+
+Layer intervals include their lower boundary and exclude
+their upper boundary. Cells outside the preserved
+sedimentary succession contain zero sediment.
+
+``` {.julia #horizontal-section}
+"""
+    horizontal_section(pack::PackVolume, elevation)
+    horizontal_section(header, data, elevation)
+
+Extract sediment composition at a specified elevation
+from the preserved stratigraphy.
+"""
+function horizontal_section(p::PackVolume, elevation)
+    sc = stratigraphic_column(p)
+    h = surface_heights(p)
+    z = uconvert(u"m", elevation)
+
+    section = zeros(eltype(sc), size(sc, 1),
+                    size(sc, 2), size(sc, 3))
+
+    for j in axes(section, 3), i in axes(section, 2)
+        k = searchsortedlast(view(h, i, j, :), z)
+
+        if 1 <= k <= size(sc, 4)
+            @views section[:, i, j] .= sc[:, i, j, k]
+        end
+    end
+
+    return section
+end
+
+horizontal_section(header::Header, data::DataVolume, elevation) =
+    horizontal_section(Pack(header, data), elevation)
+```
 
 Module
 ------
@@ -321,6 +368,7 @@ export Header, Data, DataVolume, DataSlice, DataColumn, Pack, Axes, DataHeader
 export PackVolume, PackSlice, PackColumn
 export data_kind, data_sets, data_volumes, data_slices, data_columns
 export sediment_thickness, water_depth, surface_heights, stratigraphic_column
+export horizontal_section
 
 const Length = typeof(1.0u"m")
 const Time = typeof(1.0u"Myr")
@@ -413,6 +461,9 @@ function surface_heights(p::Pack{F, D}) where {F, D}
 end
 
 surface_heights(header::Header, data::Data) = surface_heights(Pack(header, data))
+
+
+<<horizontal-section>>
 
 end
 ```

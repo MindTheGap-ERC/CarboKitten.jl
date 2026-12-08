@@ -93,18 +93,73 @@ is_interpolated(p::MultiplyProduction) = is_interpolated(p.base)
 
 ### `ProductionBoost`
 
-We may use the `ProductionBoost` type to have an easier interface for `MultiplyProduction`. For example, to inhibit production at one stage and boost it at a later stage, you might write something like this:
+`ProductionBoost` provides a convenient interface for
+composing time-dependent production modifiers.
+
+#### Example: environmental stress and carbonate production recovery
+
+Carbonate production may vary through time in response
+to environmental changes that are not explicitly
+represented by the underlying production model. For
+instance, thermal stress may temporarily reduce the
+productivity of sensitive shallow-water carbonate
+producers, followed by a period of ecological recovery.
+
+Using the euphotic factory of the standard ALCAP
+example, we prescribe three successive production
+stages over a simulation lasting 1 Myr:
+
+| Stage | Simulation time (Myr) | Production multiplier |
+| :--- | :--- | ---: |
+| Normal production | 0–0.3 | 1.00 |
+| Environmental stress | 0.3–0.5 | 0.25 |
+| Partial recovery | 0.5–0.7 | 0.65 |
+| Full recovery | 0.7–1.0 | 1.00 |
 
 ```julia
-base_production = BenthicProduction(
-    maximum_growth_rate = 500u"m/Myr",
-    extinction_coefficient = 0.8u"m^-1",
-    saturation_intensity = 60u"W/m^2")
+using Unitful
+using CarboKitten
+using CarboKitten.Production: BenthicProduction, ProductionBoost
 
-boosted_production = base_production * 
-    ProductionBoost(0.5, (0.2u"Myr", 0.4u"Myr")) * 
-    ProductionBoost(1.5, (0.6u"Myr", 0.8u"Myr"))
+base_production = BenthicProduction(
+    maximum_growth_rate = 500.0u"m/Myr",
+    extinction_coefficient = 0.8u"m^-1",
+    saturation_intensity = 60.0u"W/m^2"
+)
+
+modified_production = base_production *
+    ProductionBoost(0.25, (0.3u"Myr", 0.5u"Myr")) *
+    ProductionBoost(0.65, (0.5002u"Myr", 0.7u"Myr"))
+
+euphotic_facies = ALCAP.Facies(
+    viability_range = (4, 10),
+    activation_range = (6, 10),
+    production = modified_production,
+    transport_coefficient = 50.0u"m/yr",
+    name = "euphotic"
+)
 ```
+
+The time windows are inclusive. The second modifier
+therefore starts one simulation time step (0.0002 Myr)
+after the end of the first window to avoid overlapping
+multipliers.
+
+To investigate the effect of this disturbance, the
+euphotic factory in the standard ALCAP configuration
+can be replaced by `euphotic_facies`, while retaining
+the original oligophotic and aphotic factories and
+all other model parameters.
+
+The modifiers scale the potential production rate
+without changing its underlying dependence on water
+depth. Reduced carbonate production may allow
+accommodation to increase, potentially affecting
+subsequent platform development even after the original
+production potential has been restored.
+
+The prescribed durations and multipliers are illustrative
+and are not calibrated against a specific geological event.
 
 The implementation is smaller than the use case:
 

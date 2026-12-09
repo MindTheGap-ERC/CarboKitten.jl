@@ -99,6 +99,7 @@ makedocs(
             "Tutorial (Pluto notebook)" => "first_tutorial.md",
             "Tabular Sea Levels" => "cases/tabular-sea-level.md",
             "Variable Subsidence" => "cases/variable-subsidence.md",
+            "Facies Classification" => "cases/classification.md",
             "Initial Topography" => "initial-topography.md",
         ],
         "Production Models" => [
@@ -109,6 +110,7 @@ makedocs(
         ],
         "Interface" => [
             "Wave fields" => "wavefield.md",
+            "Facies Classification" => "facies-classification.md",
         ],
         "Input & Output" => [
             "Data API" => "output/abstract.md",

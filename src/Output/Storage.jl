@@ -236,6 +236,7 @@ Initial topography covered by `pack`, corrected for total subsidence.
 bedrock(p::Pack) = bedrock(p.header)[slice(p)...]
 # ~/~ end
 
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[init]
 """
     stratigraphic_column(data)
 
@@ -254,7 +255,8 @@ function stratigraphic_column(data::Data{F, D}) where {F, D}
 end
 
 stratigraphic_column(p::Pack{F, D}) where {F, D} = stratigraphic_column(p.data)
-
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[1]
 """
     water_depth(pack)
     water_depth(header, data)
@@ -267,7 +269,8 @@ function water_depth(p::Pack{F, D}) where {F, D}
 end
 
 water_depth(header::Header, data::Data) = water_depth(Pack(header, data))
-
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[2]
 """
     sediment_thickness(data)
 
@@ -285,7 +288,8 @@ function sediment_thickness(data::Data{F, D}) where {F, D}
 end
 
 sediment_thickness(p::Pack{F, D}) where {F, D} = sediment_thickness(p.data)
-
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[3]
 """
     surface_heights(pack)
     surface_heights(header, data)
@@ -315,9 +319,8 @@ function surface_heights(p::Pack{F, D}) where {F, D}
 end
 
 surface_heights(header::Header, data::Data) = surface_heights(Pack(header, data))
-
-
-# ~/~ begin <<docs/src/output/data.md#horizontal-section>>[init]
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[4]
 """
     horizontal_section(pack::PackVolume, elevation)
     horizontal_section(header, data, elevation)

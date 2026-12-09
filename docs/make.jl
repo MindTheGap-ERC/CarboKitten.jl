@@ -116,6 +116,7 @@ makedocs(
             "HDF5 Reader" => "output/h5reader.md",
             "HDF5 Writer" => "output/h5writer.md",
             "Output to Memory" => "output/memory-writer.md",
+            "Post-processing" => "output/post-processing.md",
         ],
         "Visualizations" => [
             "Profiles" => "visualization/profiles.md",

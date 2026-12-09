@@ -65,4 +65,8 @@ TEST_PATH = mktempdir()
     include("Models/BS92Spec.jl")
     include("Models/WithoutCADenudationSpec.jl")
     include("Models/ALCAPSpec.jl")
+
+    include("Transport/AdvectionSpec.jl")
+    include("Transport/IntertidalZoneSpec.jl")
+    include("WaveFieldSpec.jl")
 end

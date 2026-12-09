@@ -3,7 +3,10 @@ module AiryTest
 
 using Unitful
 using CarboKitten
-using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent, energy_flux
+using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent, energy_flux, transport_velocity
+using CairoMakie: Figure, Axis, linkaxes!, save
+using CarboKitten.Output.H5Reader: load_slice
+using CarboKitten.Visualization: sediment_profile!
 
 # ── 1. Basic sanity: single swell ──────────────────────────────────────
 
@@ -18,7 +21,7 @@ for h in [5.0, 10.0, 20.0, 50.0, 100.0]
     println("h=$(h)m  v=$(v)  shear=$(s)  E=$(E)")
 end
 
-# ── 2. Verify breaking: velocity should plateau in very shallow water ──
+# ── 2. Compare deep-water and depth-limited orbital velocities ──
 
 v_deep, _  = wf(50.0u"m")
 v_shallow, _ = wf(0.5u"m")
@@ -37,14 +40,18 @@ v, s = wf2(10.0u"m")
 println("\nMulti-directional at 10m: v=$(v)  shear=$(s)")
 
 # ── 4. Plug into ALCAP facies (backward compat demo) ───────────────────
+function run_example(max_speed)
+    speed = ustrip(u"m/yr", max_speed)
+    tag = "airy-wave-test-$(speed)"
 
 input = ALCAP.Input(
-    tag = "airy-wave-test",
+    tag = tag,
     box = Box{Coast}(grid_size=(50, 25), phys_scale=150.0u"m"),
-    time = TimeProperties(Δt=0.02u"Myr", steps=10),
+    time = TimeProperties(Δt=0.0002u"Myr", steps=1000),
     output = Dict(
         :profile => OutputSpec(slice=(:, 13), write_interval=10)),
     ca_interval = 1,
+    ca_random_seed = 0,
     initial_topography = (x, y) -> -x / 300.0,
     sea_level = t -> 4.0u"m" * sin(2π * t / 0.2u"Myr"),
     subsidence_rate = 50.0u"m/Myr",
@@ -58,12 +65,34 @@ input = ALCAP.Input(
         activation_range = (6, 10),
         production = ALCAP.Example.FACIES[1].production,
         transport_coefficient = 50.0u"m/yr",
-        wave_velocity = wf,
+        wave_velocity = transport_velocity(wf; max_speed=max_speed),
         name = "airy-swell")])
 
 mkpath("data/output")
-run_model(Model{ALCAP}, input, "data/output/airy-wave-test.h5")
-println("\nModel run complete → data/output/airy-wave-test.h5")
+filename = "data/output/$(tag).h5"
+run_model(Model{ALCAP}, input, filename)
+return filename
+
+end
+
+a = run_example(0.0u"m/yr")
+b = run_example(0.5u"m/yr")
+
+fig = Figure(size=(1000, 800))
+
+ax1 = Axis(fig[1, 1])
+ax2 = Axis(fig[2, 1])
+
+sediment_profile!(ax1, load_slice(a, :profile))
+sediment_profile!(ax2, load_slice(b, :profile))
+
+ax1.title = "Without wave-induced transport"
+ax2.title = "With wave-induced transport (0.5 m/yr)"
+
+linkaxes!(ax1, ax2)
+
+mkpath("docs/src/_fig")
+save("docs/src/_fig/wave_transport_comparison.png", fig)
 
 end
 # ~/~ end

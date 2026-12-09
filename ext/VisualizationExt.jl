@@ -8,5 +8,6 @@ include("SedimentProfile.jl")
 include("GlamourView.jl")
 include("SummaryPlot.jl")
 include("FenceDiagrams.jl")
+include("HorizontalMaps.jl")
 end
 # ~/~ end

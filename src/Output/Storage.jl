@@ -13,6 +13,7 @@ export Header, Data, DataVolume, DataSlice, DataColumn, Pack, Axes, DataHeader
 export PackVolume, PackSlice, PackColumn
 export data_kind, data_sets, data_volumes, data_slices, data_columns
 export sediment_thickness, water_depth, surface_heights, stratigraphic_column
+export horizontal_section
 
 const Length = typeof(1.0u"m")
 const Time = typeof(1.0u"Myr")
@@ -235,6 +236,7 @@ Initial topography covered by `pack`, corrected for total subsidence.
 bedrock(p::Pack) = bedrock(p.header)[slice(p)...]
 # ~/~ end
 
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[init]
 """
     stratigraphic_column(data)
 
@@ -253,7 +255,8 @@ function stratigraphic_column(data::Data{F, D}) where {F, D}
 end
 
 stratigraphic_column(p::Pack{F, D}) where {F, D} = stratigraphic_column(p.data)
-
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[1]
 """
     water_depth(pack)
     water_depth(header, data)
@@ -266,7 +269,8 @@ function water_depth(p::Pack{F, D}) where {F, D}
 end
 
 water_depth(header::Header, data::Data) = water_depth(Pack(header, data))
-
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[2]
 """
     sediment_thickness(data)
 
@@ -284,7 +288,8 @@ function sediment_thickness(data::Data{F, D}) where {F, D}
 end
 
 sediment_thickness(p::Pack{F, D}) where {F, D} = sediment_thickness(p.data)
-
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[3]
 """
     surface_heights(pack)
     surface_heights(header, data)
@@ -314,6 +319,37 @@ function surface_heights(p::Pack{F, D}) where {F, D}
 end
 
 surface_heights(header::Header, data::Data) = surface_heights(Pack(header, data))
+# ~/~ end
+# ~/~ begin <<docs/src/output/post-processing.md#post-processing>>[4]
+"""
+    horizontal_section(pack::PackVolume, elevation)
+    horizontal_section(header, data, elevation)
+
+Extract sediment composition at a specified elevation
+from the preserved stratigraphy.
+"""
+function horizontal_section(p::PackVolume, elevation)
+    sc = stratigraphic_column(p)
+    h = surface_heights(p)
+    z = uconvert(u"m", elevation)
+
+    section = zeros(eltype(sc), size(sc, 1),
+                    size(sc, 2), size(sc, 3))
+
+    for j in axes(section, 3), i in axes(section, 2)
+        k = searchsortedlast(view(h, i, j, :), z)
+
+        if 1 <= k <= size(sc, 4)
+            @views section[:, i, j] .= sc[:, i, j, k]
+        end
+    end
+
+    return section
+end
+
+horizontal_section(header::Header, data::DataVolume, elevation) =
+    horizontal_section(Pack(header, data), elevation)
+# ~/~ end
 
 end
 # ~/~ end

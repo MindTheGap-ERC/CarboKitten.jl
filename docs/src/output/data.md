@@ -321,6 +321,7 @@ export Header, Data, DataVolume, DataSlice, DataColumn, Pack, Axes, DataHeader
 export PackVolume, PackSlice, PackColumn
 export data_kind, data_sets, data_volumes, data_slices, data_columns
 export sediment_thickness, water_depth, surface_heights, stratigraphic_column
+export horizontal_section
 
 const Length = typeof(1.0u"m")
 const Time = typeof(1.0u"Myr")
@@ -334,85 +335,7 @@ const Rate = typeof(1.0u"m/Myr")
 <<data-data>>
 <<data-pack>>
 
-"""
-    stratigraphic_column(data)
-
-Given a data set, compute the stratigraphic column. Result is memoised in
-`data.stratigraphic_column` so repeated calls are free.
-"""
-function stratigraphic_column(data::Data{F, D}) where {F, D}
-    if data.stratigraphic_column[] === nothing
-        net_deposition = data.deposition .- data.disintegration
-        for c in eachslice(net_deposition, dims=(1:D...,))
-            stratigraphic_column!(c)
-        end
-        data.stratigraphic_column[] = net_deposition
-    end
-    return data.stratigraphic_column[]
-end
-
-stratigraphic_column(p::Pack{F, D}) where {F, D} = stratigraphic_column(p.data)
-
-"""
-    water_depth(pack)
-    water_depth(header, data)
-
-Compute the water depth function for the given data set.
-"""
-function water_depth(p::Pack{F, D}) where {F, D}
-    sl = reshape(sea_level(p), (repeated(1, D-1)..., :))
-    return sl .- bathymetry(p)
-end
-
-water_depth(header::Header, data::Data) = water_depth(Pack(header, data))
-
-"""
-    sediment_thickness(data)
-
-Compute the sediment thickness at each moment in the run by taking the cumulative
-sum of the net deposition (deposition - disintegration) at each moment.
-"""
-function sediment_thickness(data::Data{F, D}) where {F, D}
-    net_deposition = dropdims(sum(data.deposition .- data.disintegration, dims=1), dims=1)
-    for c in eachslice(net_deposition, dims=(1:D-1...,))
-        for i in 2:length(c)
-            c[i] += c[i-1]
-        end
-    end
-    return net_deposition
-end
-
-sediment_thickness(p::Pack{F, D}) where {F, D} = sediment_thickness(p.data)
-
-"""
-    surface_heights(pack)
-    surface_heights(header, data)
-
-Compute the sediment surface height at every `(spatial..., time)` cell,
-accounting for subsidence and net deposition. Returns an array of shape
-`(spatial..., n_t+1)` where the first time entry is the initial topography
-minus total subsidence and subsequent entries accumulate the preserved
-sediment column.
-
-Works with `DataColumn`, `DataSlice`, and `DataVolume`.
-"""
-function surface_heights(p::Pack{F, D}) where {F, D}
-    sc = stratigraphic_column(p)
-    # Sum over the facies dimension (dim 1), yielding (spatial..., n_t)
-    sc_sum = dropdims(sum(sc, dims=1), dims=1)
-    # Cumulative sediment accumulation along the time axis (last dim)
-    accumulated = cumsum(sc_sum, dims=ndims(sc_sum))
-    n_t = size(sc_sum, ndims(sc_sum))
-    h0 = bedrock(p)
-    # Build result array: shape (spatial..., n_t+1)
-    sz = (size(sc_sum)[1:end-1]..., n_t + 1)
-    h = Array{eltype(h0)}(undef, sz...)
-    selectdim(h, ndims(h), 1) .= h0
-    selectdim(h, ndims(h), 2:n_t+1) .= h0 .+ accumulated
-    return h
-end
-
-surface_heights(header::Header, data::Data) = surface_heights(Pack(header, data))
+<<post-processing>>
 
 end
 ```

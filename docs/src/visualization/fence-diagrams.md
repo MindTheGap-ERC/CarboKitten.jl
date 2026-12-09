@@ -154,8 +154,7 @@ visualization that needs the same quantity.
 ``` {.julia file=ext/FenceDiagrams.jl}
 module FenceDiagram
 
-import CarboKitten.Visualization: fence_diagram, fence_diagram!
-
+import CarboKitten.Visualization: fence_diagram, fence_diagram!, _facies_fraction
 using CarboKitten.Visualization
 using CarboKitten.Utility: in_units_of
 using CarboKitten.Output.Abstract: AbstractBundle, load, load_volume, load_slice
@@ -176,12 +175,6 @@ const Time   = typeof(1.0u"Myr")
 _to_index(axis::AbstractVector, idx::Integer) = Int(idx)
 _to_index(axis::AbstractVector{<:Quantity}, pos::Quantity) =
     argmin(abs.(axis .- pos))
-
-function _facies_fraction(column, facies::Integer)
-    total = sum(column)
-    iszero(total) && return NaN
-    return column[facies] / total
-end
 
 function _slice_geometry(p::PackSlice)
     s = slice(p)

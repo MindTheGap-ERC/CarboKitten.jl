@@ -1,6 +1,6 @@
 # Wave Field
 
-The `WaveField` module extends CarboKitten's wave transport with physically consistent wave dynamics based on linear (Airy) wave theory. It provides a callable `AiryWaveField` struct that plugs directly into the existing `Facies.wave_velocity` interface — no changes to the transport solver or active layer code are required.
+The `WaveField` module extends CarboKitten's sediment transport capabilities using linear (Airy) wave theory. The `AiryWaveField` type computes near-bed orbital velocity profiles and wave energy flux from prescribed wave conditions. The `transport_velocity()` function converts the orbital velocity profile into an effective sediment transport velocity compatible with the existing `Facies.wave_velocity` interface, without requiring changes to the transport solver or active layer.
 
 ## Motivation
 
@@ -8,7 +8,7 @@ The original transport module represents wave action through a single depth-depe
 
 ## Linear wave theory
 
-Each wave component is defined by amplitude $H$, period $T$, propagation direction $\theta$, phase offset $\varphi_0$, and a base attenuation coefficient.
+Each wave component is defined by wave height $H$, period $T$ and propagation direction $\theta$. Phase offset $\varphi_0$ and attenuation are reserved for future developments and are not currently used in the calculations.
 
 ### Dispersion relation
 
@@ -40,7 +40,7 @@ This expression decays rapidly with depth and approaches deep-water behavior for
 
 Multiple wave components can be superposed. The total near-bed velocity vector is:
 
-$$\mathbf{v} = \sum_i u_{b,i} \, \hat{\mathbf{d}}_i$$
+$$\mathbf{u}(h) = \sum_i u_{b,i}(h) \, \hat{\mathbf{d}}_i$$
 
 where $\hat{\mathbf{d}}_i = (\cos\theta_i, \sin\theta_i)$ is the propagation direction of component $i$.
 
@@ -57,11 +57,38 @@ where group velocity $c_g = c \cdot n$ with phase velocity $c = \omega/k$ and th
 
 $$n = \frac{1}{2}\left(1 + \frac{2kh}{\sinh 2kh}\right)$$
 
+## Effective sediment transport velocity
+
+Near-bed orbital velocities describe oscillatory water motion and should not be used directly as net sediment transport velocities.
+
+The effective transport velocity is defined as:
+
+```math
+\mathbf{v}_f(h) = V_{\max,f} \frac{\mathbf{u}(h)}{\max_h \|\mathbf{u}(h)\|}
+```
+
+where:
+
+- $\mathbf{u}(h)$ is the resultant near-bed orbital velocity vector.
+- $V_{\max,f}$ is the maximum effective sediment transport speed prescribed for facies $f$.
+
+The maximum orbital velocity magnitude is estimated numerically when constructing the transport function.
+
+This formulation preserves the depth-dependent variation and direction of the resultant wave field, while independently controlling the magnitude of sediment transport.
+
+The approach follows the existing CarboKitten transport formulation, in which the amplitude of the transport velocity is prescribed by the user.
+
+It represents a semi-empirical parameterisation rather than an explicit sediment transport law. Wave-induced transport direction is approximated by the resultant direction of the wave components. Normalising each wave field independently means that changes in wave conditions affect the relative transport profile and direction, but not the prescribed maximum transport speed.
+
+The original orbital velocities and energy flux remain available for independent hydrodynamic diagnostics and post-depositional classification.
+
+Numerical stability depends on the prescribed transport speed, spatial and temporal resolution, and model configuration.
+
 ## Usage
 
-The `AiryWaveField` is a drop-in replacement for the lambda-based `wave_velocity` closures. Existing closures (including the default no-transport and `v_const`) continue to work unchanged.
+The `transport_velocity()` function provides a wave-derived alternative to manually defined `wave_velocity` closures. The user prescribes a maximum effective sediment transport speed, while the wave field determines the relative velocity profile and transport direction. Existing transport closures continue to work unchanged.
 
-    using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent
+    using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent, transport_velocity
 
     # Single dominant swell from the west
     wf = AiryWaveField(components=[
@@ -76,13 +103,13 @@ The `AiryWaveField` is a drop-in replacement for the lambda-based `wave_velocity
 
     # Plug into a facies definition
     facies = ALCAP.Facies(
-        wave_velocity = wf,
+        wave_velocity = transport_velocity(wf; max_speed=0.5u"m/yr"),
         transport_coefficient = 50.0u"m/yr",
         ...)
 
 ## Backward compatibility
 
-The `Facies.wave_velocity` field accepts any callable with signature `water_depth -> (Vec2{velocity}, Vec2{shear})`. The existing lambda-based closures and `v_const` helpers satisfy this interface. `AiryWaveField` is simply a new callable that also satisfies it. No existing code changes, no dispatch ambiguity, no type constraints broken.
+The `Facies.wave_velocity` field retains its existing callable interface. Existing lambda-based closures and `v_const` helpers remain unchanged. The `AiryWaveField` callable also retains its original behaviour for hydrodynamic diagnostics. For sediment transport, the `transport_velocity()` wrapper should be used instead of passing an `AiryWaveField` directly to the transport solver.
 
 ## Implementation
 
@@ -92,7 +119,7 @@ module WaveField
 using Unitful
 using GeometryBasics
 
-export AiryWaveComponent, AiryWaveField, energy_flux, group_velocity
+export AiryWaveComponent, AiryWaveField, energy_flux, group_velocity, transport_velocity
 
 # =============================================================================
 # Types
@@ -106,8 +133,8 @@ A single monochromatic wave component:
 - `amplitude` — wave height H (crest-to-trough) in meters.
 - `period` — wave period T in seconds.
 - `direction` — propagation angle θ in radians (0 = +x, π/2 = +y).
-- `phase` — phase offset φ₀ in radians.
-- `attenuation` — spatial decay coefficient (e.g. for bottom friction).
+- `phase` — phase offset in radians (reserved for future use).
+- `attenuation` — spatial decay coefficient in m⁻¹ (reserved for future use).
 """
 @kwdef struct AiryWaveComponent
     amplitude::typeof(1.0u"m")       = 1.0u"m"
@@ -120,13 +147,7 @@ end
 """
     AiryWaveField(; components, breaker_index=0.78, gravity=9.81u"m/s^2", density=1025.0u"kg/m^3")
 
-A superposition of `AiryWaveComponent`s. Callable: `wf(water_depth)` returns
-`(Vec2{velocity}, Vec2{shear})` compatible with the existing
-`Facies.wave_velocity` interface in `Components.ActiveLayer`.
-
-Existing lambda-based wave velocities (including the default no-transport
-closure and `v_const`) continue to work — this type is an alternative, not
-a replacement.
+A superposition of `AiryWaveComponent`s. Calling `wf(water_depth)` returns the resultant near-bed orbital velocity vector and its depth derivative. Use `transport_velocity()` to construct a callable compatible with the `Facies.wave_velocity` interface.
 
 - `breaker_index` — γ_b for depth-limited breaking (default 0.78).
 - `gravity` — gravitational acceleration.
@@ -222,13 +243,9 @@ end
 """
     (wf::AiryWaveField)(water_depth)
 
-Evaluate the wave field at `water_depth`. Returns
-`(velocity::Vec2, shear::Vec2)` in units of m/s and 1/s respectively,
-compatible with the `Facies.wave_velocity` interface.
+Evaluate the wave field at `water_depth`. Returns the resultant near-bed orbital velocity vector and its depth derivative in units of m/s and 1/s, respectively. The derivative is computed using finite differences.
 
-Velocity is the vector sum of near-bed orbital velocity amplitudes directed
-along each component's propagation direction. Shear is d(velocity)/d(depth),
-computed by central finite differences.
+Use `transport_velocity()` to construct an effective sediment transport function.
 """
 function (wf::AiryWaveField)(water_depth)
     h = ustrip(u"m", water_depth)
@@ -245,6 +262,116 @@ function (wf::AiryWaveField)(water_depth)
     return (Vec2(vx * u"m/s", vy * u"m/s"),
             Vec2(sx * u"s^-1", sy * u"s^-1"))
 end
+
+"""
+    transport_velocity(wf::AiryWaveField; max_speed)
+
+Construct an effective sediment transport velocity
+from an Airy wave field.
+
+The magnitude of the orbital velocity profile is
+normalised to its estimated maximum, then scaled
+to the prescribed maximum sediment transport speed.
+The direction of the resultant wave field is preserved.
+
+Returns a callable compatible with Facies.wave_velocity.
+"""
+function transport_velocity(wf::AiryWaveField; max_speed)
+    V = ustrip(u"m/s", max_speed)
+
+    isfinite(V) && V >= 0 || throw(ArgumentError(
+        "max_speed must be finite and non-negative."))
+
+    zero_transport = _ -> (
+        Vec2(0.0u"m/yr", 0.0u"m/yr"),
+        Vec2(0.0u"yr^-1", 0.0u"yr^-1")
+    )
+
+    iszero(V) && return zero_transport
+
+    active = filter(c -> c.amplitude > 0u"m",
+                    wf.components)
+
+    isempty(active) && throw(ArgumentError(
+        "Cannot normalise an inactive wave field."))
+
+    # Include component breaking depths explicitly.
+    breaking_depths = [
+        ustrip(u"m", c.amplitude) / wf.breaker_index
+        for c in active
+    ]
+
+    g = ustrip(u"m/s^2", wf.gravity)
+
+    wavelengths = [
+        g * ustrip(u"s", c.period)^2 / (2π)
+        for c in active
+    ]
+
+    # Search across shallow, intermediate and deep water.
+    h_min = minimum(breaking_depths) * 1e-4
+    h_max = 10 * max(maximum(breaking_depths),
+                     maximum(wavelengths))
+
+    depths = sort!(unique!(vcat(
+        exp.(range(log(h_min), log(h_max);
+                   length=1024)),
+        breaking_depths
+    )))
+
+    speed(h) = hypot(_velocity_si(wf, h)...)
+
+    peak, i = findmax(speed.(depths))
+
+    # Refine the estimated maximum.
+    for _ in 1:3
+        lo = depths[max(1, i-1)]
+        hi = depths[min(length(depths), i+1)]
+
+        depths = sort!(unique!(vcat(
+            collect(range(lo, hi; length=33)),
+            depths[i]
+        )))
+
+        peak, i = findmax(speed.(depths))
+    end
+
+    # Reference magnitude before directional cancellation.
+    reference_peak = sum(
+        first(_orbital_velocity(
+            ustrip(u"m", c.amplitude),
+            ustrip(u"s", c.period),
+            solve_dispersion(
+                2π / ustrip(u"s", c.period), h, g),
+            h, wf.breaker_index))
+        for (c, h) in zip(active, breaking_depths)
+    )
+
+    isfinite(peak) &&
+        peak > sqrt(eps(Float64)) * reference_peak ||
+        throw(ArgumentError(
+            "Cannot normalise a near-zero resultant wave field."))
+
+        factor = V / peak
+
+        return h -> begin
+            h <= 0u"m" && return zero_transport(h)
+
+            v, s = wf(h)
+
+            velocity = Vec2(
+                uconvert(u"m/yr", factor * v[1]),
+                uconvert(u"m/yr", factor * v[2])
+            )
+
+            shear = Vec2(
+                uconvert(u"yr^-1", -factor * s[1]),
+                uconvert(u"yr^-1", -factor * s[2])
+            )
+
+            return velocity, shear
+        end
+    end
 
 # =============================================================================
 # Diagnostics: group velocity and energy flux
@@ -295,14 +422,32 @@ end
 end
 ```
 
-## Tests
+## Example: wave-induced sediment transport
+
+This example illustrates the influence of wave-induced sediment transport on the depositional architecture of a synthetic carbonate platform. Two simulations are run over 0.2 Myr using identical initial topography, carbonate production, subsidence, sea-level variations and diffusion parameters.
+
+The reference simulation includes diffusive transport only, while the second introduces directional sediment transport associated with a swell of 1.5 m wave height and 8 s period. The maximum effective sediment transport velocity is prescribed at 0.5 m/yr.
+
+The resulting cross-sections illustrate how wave-induced redistribution modifies sediment accumulation and platform geometry. Changes in bathymetry can subsequently influence carbonate production, so differences between the simulations reflect the coupled response of production and transport rather than sediment redistribution alone.
+
+The prescribed maximum transport velocity is illustrative and does not constitute a hydrodynamically calibrated sediment transport rate.
+
+![Comparison of carbonate platform development with and without wave-induced sediment transport.](./fig/wave_transport_comparison.png)
 
 ```{.julia .task file=examples/wavefield/airy_test.jl}
+#| creates:
+#|   - data/output/airy-wave-test-0.0.h5
+#|   - data/output/airy-wave-test-0.5.h5
+#|   - docs/src/_fig/wave_transport_comparison.png
+#| collect: figures
 module AiryTest
 
 using Unitful
 using CarboKitten
-using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent, energy_flux
+using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent, energy_flux, transport_velocity
+using CairoMakie: Figure, Axis, linkaxes!, save
+using CarboKitten.Output.H5Reader: load_slice
+using CarboKitten.Visualization: sediment_profile!
 
 # ── 1. Basic sanity: single swell ──────────────────────────────────────
 
@@ -317,7 +462,7 @@ for h in [5.0, 10.0, 20.0, 50.0, 100.0]
     println("h=$(h)m  v=$(v)  shear=$(s)  E=$(E)")
 end
 
-# ── 2. Verify breaking: velocity should plateau in very shallow water ──
+# ── 2. Compare deep-water and depth-limited orbital velocities ──
 
 v_deep, _  = wf(50.0u"m")
 v_shallow, _ = wf(0.5u"m")
@@ -336,14 +481,18 @@ v, s = wf2(10.0u"m")
 println("\nMulti-directional at 10m: v=$(v)  shear=$(s)")
 
 # ── 4. Plug into ALCAP facies (backward compat demo) ───────────────────
+function run_example(max_speed)
+    speed = ustrip(u"m/yr", max_speed)
+    tag = "airy-wave-test-$(speed)"
 
 input = ALCAP.Input(
-    tag = "airy-wave-test",
+    tag = tag,
     box = Box{Coast}(grid_size=(50, 25), phys_scale=150.0u"m"),
-    time = TimeProperties(Δt=0.02u"Myr", steps=10),
+    time = TimeProperties(Δt=0.0002u"Myr", steps=1000),
     output = Dict(
         :profile => OutputSpec(slice=(:, 13), write_interval=10)),
     ca_interval = 1,
+    ca_random_seed = 0,
     initial_topography = (x, y) -> -x / 300.0,
     sea_level = t -> 4.0u"m" * sin(2π * t / 0.2u"Myr"),
     subsidence_rate = 50.0u"m/Myr",
@@ -357,12 +506,131 @@ input = ALCAP.Input(
         activation_range = (6, 10),
         production = ALCAP.Example.FACIES[1].production,
         transport_coefficient = 50.0u"m/yr",
-        wave_velocity = wf,
+        wave_velocity = transport_velocity(wf; max_speed=max_speed),
         name = "airy-swell")])
 
 mkpath("data/output")
-run_model(Model{ALCAP}, input, "data/output/airy-wave-test.h5")
-println("\nModel run complete → data/output/airy-wave-test.h5")
+filename = "data/output/$(tag).h5"
+run_model(Model{ALCAP}, input, filename)
+return filename
 
+end
+
+a = run_example(0.0u"m/yr")
+b = run_example(0.5u"m/yr")
+
+fig = Figure(size=(1000, 800))
+
+ax1 = Axis(fig[1, 1])
+ax2 = Axis(fig[2, 1])
+
+sediment_profile!(ax1, load_slice(a, :profile))
+sediment_profile!(ax2, load_slice(b, :profile))
+
+ax1.title = "Without wave-induced transport"
+ax2.title = "With wave-induced transport (0.5 m/yr)"
+
+linkaxes!(ax1, ax2)
+
+mkpath("docs/src/_fig")
+save("docs/src/_fig/wave_transport_comparison.png", fig)
+
+end
+```
+
+## Unit tests
+
+```{.julia file=test/WaveFieldSpec.jl}
+using Test
+using Unitful
+using CarboKitten.WaveField:
+        AiryWaveField, AiryWaveComponent,
+        transport_velocity
+@testset "Effective wave transport" begin
+
+    wf = AiryWaveField(components=[
+        AiryWaveComponent(
+            amplitude=1.5u"m",
+            period=8.0u"s",
+            direction=π/4)
+    ])
+
+    wv = transport_velocity(wf; max_speed=5.0u"m/yr")
+
+    @testset "Maximum speed and direction" begin
+        v, _ = wv((1.5/0.78)*u"m")
+        @test isapprox(
+            hypot(ustrip.(u"m/yr", v)...), 5.0;
+            rtol=1e-6)
+
+        for h in [1.0, 5.0, 10.0, 25.0, 50.0]
+            v, s = wv(h*u"m")
+            @test isapprox(v[1], v[2])
+            @test hypot(ustrip.(u"m/yr", v)...) <= 5.00001
+
+            dh = 1e-5u"m"
+            vp, _ = wv(h*u"m" + dh)
+            vm, _ = wv(h*u"m" - dh)
+
+            @test isapprox(s, -(vp-vm)/(2dh);
+                rtol=1e-5)
+        end
+    end
+
+    @testset "Multidirectional transport" begin
+        wf2 = AiryWaveField(components=[
+            AiryWaveComponent(
+                amplitude=1.5u"m", period=8.0u"s",
+                direction=0.0),
+            AiryWaveComponent(
+                amplitude=0.5u"m", period=5.0u"s",
+                direction=π/4),
+            AiryWaveComponent(
+                amplitude=0.3u"m", period=12.0u"s",
+                direction=-π/6)
+        ])
+
+        wv2 = transport_velocity(wf2; max_speed=5.0u"m/yr")
+
+        for h in [0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0]
+            u, _ = wf2(h*u"m")
+            v, _ = wv2(h*u"m")
+
+            ux, uy = ustrip.(u"m/s", u)
+            vx, vy = ustrip.(u"m/yr", v)
+
+            @test isapprox(atan(uy, ux), atan(vy, vx);
+                atol=1e-8)
+            @test hypot(vx, vy) <= 5.00001
+        end
+    end
+
+    @testset "Edge cases" begin
+        for h in [-10.0, 0.0]
+            v, s = wv(h*u"m")
+            @test all(iszero, v)
+            @test all(iszero, s)
+        end
+
+        wv0 = transport_velocity(wf; max_speed=0.0u"m/yr")
+        v, s = wv0(10.0u"m")
+        @test all(iszero, v)
+        @test all(iszero, s)
+
+        @test_throws ArgumentError transport_velocity(
+            wf; max_speed=-1.0u"m/yr")
+
+        opposed = AiryWaveField(components=[
+            AiryWaveComponent(
+                amplitude=1.5u"m", period=8.0u"s",
+                direction=0.0),
+            AiryWaveComponent(
+                amplitude=1.5u"m", period=8.0u"s",
+                direction=π)
+        ])
+
+        @test_throws ArgumentError transport_velocity(
+            opposed; max_speed=5.0u"m/yr")
+    end
 end
 ```

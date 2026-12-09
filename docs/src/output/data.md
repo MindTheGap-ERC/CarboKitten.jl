@@ -305,19 +305,11 @@ data_kind(spec::OutputSpec) = data_kind(spec.slice...)
 Horizontal sections
 -------------------
 
-A horizontal section samples the preserved stratigraphy
-at a specified elevation. Unlike a time slice, it may
-intersect deposits of different ages across the model
-domain.
+A horizontal section samples the preserved stratigraphy at a specified elevation. Unlike a time slice, it may intersect deposits of different ages across the model domain.
 
-The extraction uses `stratigraphic_column` and
-`surface_heights`, accounting for erosion and subsidence
-through the existing Data API. The resulting array has
-dimensions `(facies, x, y)`.
+The extraction uses `stratigraphic_column` and `surface_heights`, accounting for erosion and subsidence through the existing Data API. The resulting array has dimensions `(facies, x, y)`.
 
-Layer intervals include their lower boundary and exclude
-their upper boundary. Cells outside the preserved
-sedimentary succession contain zero sediment.
+Layer intervals include their lower boundary and exclude their upper boundary. Cells outside the preserved sedimentary succession contain zero sediment.
 
 ``` {.julia #horizontal-section}
 """

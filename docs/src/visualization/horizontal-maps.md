@@ -1,33 +1,21 @@
 # Horizontal Maps
 
-Horizontal maps provide two complementary views of
-the spatial distribution of sediment composition:
+Horizontal maps provide two complementary views of the spatial distribution of sediment composition:
 
-- A time slice displays sediment deposited during
-  a selected output interval.
-- A horizontal section samples the preserved
-  stratigraphy at a specified elevation.
+- A time slice displays sediment deposited during a selected output interval.
+- A horizontal section samples the preserved stratigraphy at a specified elevation.
 
-Both views support categorical colouring by dominant
-facies and continuous colouring by the proportion of
-a selected facies.
+Both views support categorical colouring by dominant facies and continuous colouring by the proportion of a selected facies.
 
 Cells containing no sediment are left transparent.
 
 ## Examples
 
-The standard ALCAP simulation illustrates the difference
-between a time slice and a horizontal section through
-the preserved carbonate platform.
+The standard ALCAP simulation illustrates the difference between a time slice and a horizontal section through the preserved carbonate platform.
 
-The horizontal section at -50 m reveals the lateral
-distribution of carbonate factories at a common elevation.
-The time slice at approximately 0.5 Myr instead shows
-sediment deposited during a selected output interval,
-irrespective of its final stratigraphic position.
+The horizontal section at -50 m reveals the lateral distribution of carbonate factories at a common elevation. The time slice at approximately 0.5 Myr instead shows sediment deposited during a selected output interval, irrespective of its final stratigraphic position.
 
-Both representations can be coloured by dominant factory
-or by the proportion of a selected factory.
+Both representations can be coloured by dominant factory or by the proportion of a selected factory.
 
 ![Horizontal section — dominant factory](../fig/horizontal_map_cat.png)
 
@@ -105,23 +93,13 @@ end
 Script.main()
 ```
 
-Horizontal sections and time slices provide complementary
-information for geological interpretation. The former
-preserve the spatial relationships within the final
-stratigraphic architecture, while the latter illustrate
-the distribution of deposition at a selected model time.
+Horizontal sections and time slices provide complementary information for geological interpretation. The former preserve the spatial relationships within the final stratigraphic architecture, while the latter illustrate the distribution of deposition at a selected model time.
 
-The proportion maps also reveal compositional variations
-that may not be visible when displaying only the
-dominant factory.
+The proportion maps also reveal compositional variations that may not be visible when displaying only the dominant factory.
 
 ## Implementation
 
-The visualization uses the existing Data API to
-retrieve sediment composition and spatial coordinates.
-Horizontal sections are extracted using
-`horizontal_section`, while time slices are obtained
-directly from `deposition`.
+The visualization uses the existing Data API to retrieve sediment composition and spatial coordinates. Horizontal sections are extracted using `horizontal_section`, while time slices are obtained directly from `deposition`.
 
 ``` {.julia file=ext/HorizontalMaps.jl}
 module HorizontalMaps

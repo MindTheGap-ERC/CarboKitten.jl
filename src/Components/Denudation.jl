@@ -14,12 +14,12 @@
     # ~/~ begin <<docs/src/denudation/denudation.md#denudation-slope>>[init]
     function slope_kernel(w::AbstractMatrix, cellsize)
         dzdx = (-w[1, 1] - 2 * w[2, 1] - w[3, 1] + w[1, 3] + 2 * w[2, 3] + w[3, 3]) / (8 * cellsize)
-        dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[1, 1]) / (8 * cellsize)
+        dzdy = (-w[1, 1] - 2 * w[1, 2] - w[1, 3] + w[3, 1] + 2 * w[3, 2] + w[3, 3]) / (8 * cellsize)
     
         if abs(w[2, 2]) <= min.(abs.(w)...)
             return 0.0
         else
-            atan(sqrt(dzdx^2 + dzdy^2)) * (180 / π)
+            atan(sqrt(dzdx^2 + dzdy^2)) * (180.0 / π)
         end
     end
     # ~/~ end

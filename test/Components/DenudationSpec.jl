@@ -6,7 +6,7 @@ using CarboKitten
 using CarboKitten.Components.Common
 using CarboKitten.Components.SedimentBuffer: push_sediment!
 using CarboKitten.Components: Denudation as D
-using CarboKitten.Components.Denudation: dominant_facies
+using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_function
 
 @testset "Components/Denudation" begin 
     @testset "dominant_facies" begin
@@ -35,6 +35,40 @@ using CarboKitten.Components.Denudation: dominant_facies
         @test dominant_facies(state, CartesianIndex(1,1), 2.0) == 1
 
     end
+
+    @testset "slope_kernel" begin
+        
+        dx = 1.0u"m"
+
+        flat = ones(3,3).*u"m"
+        @test slope_kernel(flat, dx) ≈ 0.0
+
+        cons_x = [ 5.0  4.0  3.0;
+                   5.0  4.0  3.0;
+                   5.0  4.0  3.0].*u"m"
+        @test slope_kernel(cons_x, dx) ≈ 45.0
+
+        cons_y = [ 5.0  5.0  5.0;
+                   4.0  4.0  4.0;
+                   3.0  3.0  3.0].*u"m"
+        @test slope_kernel(cons_y, dx) ≈ 45.0
+
+        cons_xy = [5.0  4.0  3.0;
+                   6.0  5.0  4.0;
+                   7.0  6.0  5.0].*u"m"
+        @test slope_kernel(cons_xy, dx) ≈ atan(sqrt(2.0)) * (180.0 / π)
+
+        # smaller step
+        @test slope_kernel(cons_x, 0.5u"m") ≈ atan(2.0) * (180.0 / π)
+
+        # local minimum
+        loc_min = [ 5.0  5.0  6.0;
+                   5.0  1.0  3.0;
+                   18.0  7.0  8.0].*u"m"
+        @test slope_kernel(loc_min, dx) ≈ 0.0
+
+    end
+
 end
 
 end

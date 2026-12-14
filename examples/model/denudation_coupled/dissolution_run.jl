@@ -10,23 +10,11 @@ using CarboKitten.Models: WithDenudation as WDn
 using CarboKitten.Export: data_export, CSV, read_slice
 using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
 
-include("denudation_param_config.jl")
-using .DenudationParamConfig
-
-
-const PATH = "data/output"
-const TAG = "denudation"
-const SURF = [10u"m^2/m^3", 10u"m^2/m^3", 10u"m^2/m^3"]
-const DENS = [2730u"kg/m^3", 2730u"kg/m^3", 2730u"kg/m^3"]
-const INF = [0.5, 0.5, 0.5]
 
 const INPUT = record_type(:Input, WDn, ChemicalDissolution)
 const CD_Facies = record_type(:Facies, WDn, ChemicalDissolution)
 
-const PERIOD = 0.2u"Myr"
-const AMPLITUDE = 20.0u"m"
-
-facies(reactive_surface,mass_density,infiltration_coefficient) = [
+facies(reactive_surface, mass_density, infiltration_coefficient) = [
     CD_Facies(
         production=Production.EXAMPLE[:euphotic],
         name="euphotic",
@@ -54,6 +42,16 @@ facies(reactive_surface,mass_density,infiltration_coefficient) = [
 ]
 
 function main()
+
+    PATH = "data/output"
+    TAG = "chemical_dissolution"
+
+    PERIOD = 0.2u"Myr"
+    AMPLITUDE = 20.0u"m"
+
+    SURF = [10u"m^2/m^3", 10u"m^2/m^3", 10u"m^2/m^3"]
+    DENS = [2730u"kg/m^3", 2730u"kg/m^3", 2730u"kg/m^3"]
+    INF = [0.5, 0.5, 0.5]
 
     input = INPUT(
         tag=TAG,

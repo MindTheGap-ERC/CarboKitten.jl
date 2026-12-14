@@ -9,6 +9,7 @@ const Myr = u"Myr"
 const PERIOD = 0.2Myr
 const AMPLITUDE = 20.0m
 
+# for the ChemicalDissolution run
 facies(reactive_surface,mass_density,infiltration_coefficient) = [
     WDn.Facies(
         production=Production.EXAMPLE[:euphotic],
@@ -17,7 +18,6 @@ facies(reactive_surface,mass_density,infiltration_coefficient) = [
         reactive_surface=reactive_surface[1],
         mass_density=mass_density[1],
         infiltration_coefficient=infiltration_coefficient[1],
-        erodibility = 0.0023u"m/yr"
         ),
     WDn.Facies(
         production=Production.EXAMPLE[:oligophotic],
@@ -26,7 +26,6 @@ facies(reactive_surface,mass_density,infiltration_coefficient) = [
         reactive_surface=reactive_surface[2],
         mass_density=mass_density[2],
         infiltration_coefficient=infiltration_coefficient[2],
-        erodibility = 0.0023u"m/yr"
         ),
     WDn.Facies(
         production=Production.EXAMPLE[:aphotic],
@@ -35,7 +34,6 @@ facies(reactive_surface,mass_density,infiltration_coefficient) = [
         reactive_surface=reactive_surface[3],
         mass_density=mass_density[3],
         infiltration_coefficient=infiltration_coefficient[3],
-        erodibility = 0.0023u"m/yr"
         )
 ]
 

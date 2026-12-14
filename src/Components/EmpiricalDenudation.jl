@@ -22,12 +22,12 @@ struct Facies <: FaciesPart end
 # ~/~ begin <<docs/src/denudation/empirical.md#empirical-denudation>>[init]
 function empirical_denudation(precip, slope)
     local a = 9.1363
-    local b = -0.008519u"yr/mm"
-    local c = 580.51u"mm/yr"
+    local b = -0.008519
+    local c = 580.51
     local d = 9.0156
     local e = -0.1245
     local f = 4.91086
-    (a ./ (1 .+ exp.(b .* ((precip|>u"mm/yr") .- c)))) .* (d ./ (1 .+ exp.(e .* (slope .- f)))) .* u"m/Myr"
+    (a ./ (1 .+ exp.(b .* ((precip|>in_units_of(u"mm/yr")) .- c)))) .* (d ./ (1 .+ exp.(e .* (slope .- f)))) .* u"m/Myr"
 end
 
 # ~/~ end

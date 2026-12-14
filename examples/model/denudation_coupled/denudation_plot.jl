@@ -41,7 +41,6 @@ function plot_barrel(header::Header, data::DataSlice, location::Int)
     
     column = data[location]
     stratigraphic_column!(ax2, header, column; color = Makie.wong_colors())
-    save("docs/src/_fig/denudation_barrel_location_$(location).png", fig)
     return fig
 end
 

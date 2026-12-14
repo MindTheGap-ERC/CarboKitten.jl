@@ -10,13 +10,11 @@ using CarboKitten.Components: PhysicalErosion
 using CarboKitten.Production: NoProduction
 using CarboKitten.Components.Denudation: denudation, redistribution
 
-using CarboKitten.Models: WithDenudation as WDn
-
 
 @testset "Components/PhysicalErosion" begin
 
-    INPUT = record_type(:Input, WDn, PhysicalErosion)
-    FACIES = record_type(:Facies, WDn, PhysicalErosion)
+    INPUT = record_type(:Input, ALCAP, PhysicalErosion)
+    FACIES = record_type(:Facies, ALCAP, PhysicalErosion)
 
     test_facies = [
         FACIES(viability_range = (4, 10),
@@ -74,10 +72,10 @@ using CarboKitten.Models: WithDenudation as WDn
         INP_Slope = phys_test_input(water_depth)
         INP_flat = phys_test_input(water_depth_flat)
 
-        STATE_slope = WDn.initial_state(INP_Slope)
+        STATE_slope = ALCAP.initial_state(INP_Slope)
         denudation_mass_slope = denudation(INP_Slope)(STATE_slope, water_depth)
 
-        STATE_flat = WDn.initial_state(INP_flat)
+        STATE_flat = ALCAP.initial_state(INP_flat)
         denudation_mass_flat = denudation(INP_flat)(STATE_flat, water_depth_flat)
 
         @test sum(denudation_mass_slope) > sum(denudation_mass_flat)
@@ -98,7 +96,7 @@ using CarboKitten.Models: WithDenudation as WDn
 
         input = phys_test_input(t -> -100.0u"m")
 
-        state = WDn.initial_state(input)
+        state = ALCAP.initial_state(input)
 
         for j in axes(state.bathymetry, 2)
             state.bathymetry[:, j] .-= (j - 1) * 2.0u"m" + 0.1u"m" * randn()
@@ -106,7 +104,7 @@ using CarboKitten.Models: WithDenudation as WDn
         initial_sediment = sum(state.sediment_thickness)
         initial_bedrock = state.bathymetry .- state.sediment_thickness
 
-        test_frame = WDn.step!(input)(state)
+        test_frame = ALCAP.step!(input)(state)
         eroded = sum(test_frame.disintegration)
 
         @test eroded > 0.0u"m"

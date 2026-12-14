@@ -5,12 +5,12 @@ using Unitful
 
 using CarboKitten
 using CarboKitten.Components.Common: record_type
-using CarboKitten.Models: WithoutCADenudation as WDn
+using CarboKitten.Models: WithoutCA as M
 using CarboKitten.Components: EmpiricalDenudation
 
 @testset "Models/withoutCADenudation" begin
-    INPUT = record_type(:Input, WDn, EmpiricalDenudation)
-    FACIES = record_type(:Facies, WDn, EmpiricalDenudation)
+    INPUT = record_type(:Input, M, EmpiricalDenudation)
+    FACIES = record_type(:Facies, M, EmpiricalDenudation)
 
     facies = [
 	    FACIES(
@@ -48,7 +48,7 @@ using CarboKitten.Components: EmpiricalDenudation
 		facies = facies,
         precip = 800.0u"mm/yr")
 
-    OUT = run_model(Model{WDn}, Input, MemoryOutput(Input))
+    OUT = run_model(Model{M}, Input, MemoryOutput(Input))
     
     
     @test all(size(OUT.data_volumes[:full].bathymetry) .== (1,1,11))

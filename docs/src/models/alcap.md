@@ -142,12 +142,13 @@ end
 ``` {.julia file=src/Models/ALCAP.jl}
 module ALCAP
 import ModuleMixins.Procedural: requires
-import ..Tag, ..Output, ..CAProduction, ..CAFeedback, ..ActiveLayer, ..InitialSediment, ..Diagnostics
+import ..Tag, ..Output, ..CAProduction, ..CAFeedback, ..ActiveLayer, ..InitialSediment, ..Denudation, ..Diagnostics
 
 using ..Common
 using ..FaciesBase: n_facies
 using ..SedimentBuffer: push_sediment, pop_sediment
 using ..ActiveLayer: lithification_factor
+using ..Denudation: denudation, redistribution
 import ..CellularAutomaton
 using ..CAProduction: production
 using ..TimeIntegration
@@ -157,7 +158,7 @@ using ...Output: Frame
 # The model composes the records of its components. These are defined in the
 # model module itself, so `requires` is defined first, instead of using
 # `@component`, which defines it at the end of the module.
-requires(::Val{ALCAP}) = (Tag, Output, CAProduction, CAFeedback, ActiveLayer, InitialSediment, Diagnostics)
+requires(::Val{ALCAP}) = (Tag, Output, CAProduction, CAFeedback, ActiveLayer, InitialSediment, Denudation, Diagnostics)
 const Input = record_type(:Input, ALCAP)
 const State = record_type(:State, ALCAP)
 const Facies = record_type(:Facies, ALCAP)
@@ -182,6 +183,8 @@ function step!(input::AbstractInput)
     produce = production(input)
     kill_unproductivity! = CAFeedback.ca_feedback(input)
     transport! = ActiveLayer.transporter(input)
+    denudate = denudation(input)
+    redistribute = redistribution(input)
     local_water_depth = water_depth(input)
     na = [CartesianIndex()]
     pf = lithification_factor(input)
@@ -190,6 +193,8 @@ function step!(input::AbstractInput)
     debug = input.diagnostics
     push! = push_sediment(input)
     pop! = pop_sediment(input)
+
+    denuded_sediment = Array{Amount, 3}(undef, n_facies(input), input.box.grid_size...)
 
     function (state::AbstractState)
         if debug
@@ -222,6 +227,24 @@ function step!(input::AbstractInput)
         deposit .= pf .* state.active_layer
         push!(state, deposit)
         state.active_layer .-= deposit
+
+        # subaerial: denudation and redistribution
+        denudation_mass = denudate(state, wd)
+        if denudation_mass !== nothing
+            denudation_mass = denudation_mass |>
+                x -> min.(x, state.sediment_thickness)
+            pop!(state, denudation_mass, denuded_sediment)
+
+            d .+= denuded_sediment
+
+            redistribution_mass = redistribute(state, wd, denuded_sediment)
+            if redistribution_mass !== nothing
+                # redistribution returns a 3D facies array in meters
+                push!(state, redistribution_mass)
+                deposit .+= redistribution_mass
+            end
+        end
+
         subside!(state)
         state.step += 1
 

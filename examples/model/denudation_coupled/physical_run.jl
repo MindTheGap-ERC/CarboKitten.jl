@@ -7,13 +7,12 @@ using CarboKitten.Components.Common: record_type
 using CarboKitten.Components: PhysicalErosion
 using CarboKitten.Production
 
-using CarboKitten.Models: WithDenudation as WDn
 using CarboKitten.Export: data_export, read_slice, CSV
 using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
 
 
-const PE_INPUT = record_type(:Input, WDn, PhysicalErosion)
-const PE_Facies = record_type(:Facies, WDn, PhysicalErosion)
+const PE_INPUT = record_type(:Input, ALCAP, PhysicalErosion)
+const PE_Facies = record_type(:Facies, ALCAP, PhysicalErosion)
 
 
 facies(erodibility, infiltration_coefficient) = [
@@ -73,7 +72,7 @@ function main()
     )
 
 
-    run_model(Model{WDn}, INPUT, "$(PATH)/$(TAG).h5")
+    run_model(Model{ALCAP}, INPUT, "$(PATH)/$(TAG).h5")
     header, profile = read_slice("$(PATH)/$(TAG).h5", :profile)
     columns = [profile[i] for i in 10:20:70]
     data_export(

@@ -9,12 +9,11 @@ using CarboKitten.Components: ChemicalDissolution
 using CarboKitten.Production: NoProduction
 using CarboKitten.Components.Denudation: slope_function, denudation, redistribution
 
-using CarboKitten.Models: WithDenudation as WDn
 
 @testset "Components/ChemicalDissolution" begin 
     # select the ChemicalDissolution component
-    INPUT = record_type(:Input, WDn, ChemicalDissolution)
-    FACIES = record_type(:Facies, WDn, ChemicalDissolution)
+    INPUT = record_type(:Input, ALCAP, ChemicalDissolution)
+    FACIES = record_type(:Facies, ALCAP, ChemicalDissolution)
 
     test_facies = [
             FACIES(viability_range = (4, 10),
@@ -80,10 +79,10 @@ using CarboKitten.Models: WithDenudation as WDn
         HIGH_CO2 = diss_test_input(water_depth)
         LOW_CO2 = diss_test_input(water_depth, pco2=10^(-2.5)*u"atm")
 
-        STATE_HCO2 = WDn.initial_state(HIGH_CO2)
+        STATE_HCO2 = ALCAP.initial_state(HIGH_CO2)
         denudation_mass_HCO2 = denudation(HIGH_CO2)(STATE_HCO2, water_depth)
 
-        STATE_LCO2 = WDn.initial_state(LOW_CO2)
+        STATE_LCO2 = ALCAP.initial_state(LOW_CO2)
         denudation_mass_LCO2 = denudation(LOW_CO2)(STATE_LCO2, water_depth)
 
         @test sum(denudation_mass_HCO2) > sum(denudation_mass_LCO2)

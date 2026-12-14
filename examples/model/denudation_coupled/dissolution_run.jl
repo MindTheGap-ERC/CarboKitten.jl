@@ -6,13 +6,12 @@ using CarboKitten.Components.Common: record_type
 using CarboKitten.Components: ChemicalDissolution
 using CarboKitten.Production
 
-using CarboKitten.Models: WithDenudation as WDn
 using CarboKitten.Export: data_export, CSV, read_slice
 using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
 
 
-const INPUT = record_type(:Input, WDn, ChemicalDissolution)
-const CD_Facies = record_type(:Facies, WDn, ChemicalDissolution)
+const INPUT = record_type(:Input, ALCAP, ChemicalDissolution)
+const CD_Facies = record_type(:Facies, ALCAP, ChemicalDissolution)
 
 facies(reactive_surface, mass_density, infiltration_coefficient) = [
     CD_Facies(
@@ -79,7 +78,7 @@ function main()
     )
 
 
-    run_model(Model{WDn}, input, "$(PATH)/$(TAG).h5")
+    run_model(Model{ALCAP}, input, "$(PATH)/$(TAG).h5")
     header, profile = read_slice("$(PATH)/$(TAG).h5", :profile)
     columns = [profile[i] for i in 10:20:70]
     data_export(

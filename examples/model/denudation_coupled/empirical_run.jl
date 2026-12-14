@@ -7,13 +7,12 @@ using CarboKitten.Components.Common: record_type
 using CarboKitten.Components: EmpiricalDenudation
 using CarboKitten.Production
 
-using CarboKitten.Models: WithDenudation as WDn
 using CarboKitten.Export: data_export, CSV, read_slice
 using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
 
 
-const EMP_INPUT = record_type(:Input, WDn, EmpiricalDenudation)
-const EMP_Facies = record_type(:Facies, WDn, EmpiricalDenudation)
+const EMP_INPUT = record_type(:Input, ALCAP, EmpiricalDenudation)
+const EMP_Facies = record_type(:Facies, ALCAP, EmpiricalDenudation)
 
 facies() = [
     EMP_Facies(
@@ -63,7 +62,7 @@ function main()
         precip=1.0u"m/yr"
     )
 
-    run_model(Model{WDn}, INPUT, "$(PATH)/$(TAG).h5")
+    run_model(Model{ALCAP}, INPUT, "$(PATH)/$(TAG).h5")
     header, profile = read_slice("$(PATH)/$(TAG).h5", :profile)
     columns = [profile[i] for i in 10:20:70]
     data_export(

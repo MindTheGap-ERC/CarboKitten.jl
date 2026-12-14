@@ -107,26 +107,15 @@ function denudator(input::Input, dt, box, facies)
             if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
                 f = dominant_facies(state, idx, peek_depth)
                 denudation_rate[idx] = physical_erosion(slope[idx], facies[f].infiltration_coefficient, facies[f].erodibility)
+            else
+                denudation_rate[idx] = 0.0u"m/Myr"
             end
         end
         return denudation_rate.*dt
     end
 end
 
-"""
-function denudation(::Box, p::PhysicalErosion, water_depth, slope, facies, state)
-    denudation_rate = zeros(typeof(1.0u"m/Myr"), size(state.sediment_thickness)...)
 
-    for idx in CartesianIndices(state.sediment_thickness)
-        if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
-            f = dominant_facies(state, idx, peek_depth)
-            denudation_rate[idx] = physical_erosion(slope[idx], facies[f].infiltration_coefficient, facies[f].erodibility)
-        end
-    end
-
-    return denudation_rate
-end
-"""
 function redistributor(input::Input, box)
 
     return function (state::AbstractState, water_depth, denudation_mass)

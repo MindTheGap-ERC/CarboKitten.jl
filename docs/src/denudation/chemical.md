@@ -289,6 +289,8 @@ function denudator(input::Input, dt, box, facies)
             if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
                 f = dominant_facies(state, idx, peek_depth)
                 denudation_rate[idx] = dissolution(temp, precip, pco2, reactionrate, water_depth[idx], facies[f])
+            else
+                denudation_rate[idx] = 0.0u"m/Myr"
             end
         end
         return denudation_rate.*dt

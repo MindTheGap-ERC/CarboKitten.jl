@@ -47,6 +47,8 @@ function denudator(input::Input, dt, box, facies)
             # empirical has no facies dependence
             if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
                 denudation_rate[idx] = empirical_denudation(precip, slope[idx])
+            else
+                denudation_rate[idx] = 0.0u"m/Myr"
             end
         end
         return denudation_rate.*dt

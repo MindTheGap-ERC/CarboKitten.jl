@@ -8,6 +8,8 @@ using CarboKitten.Components.SedimentBuffer: push_sediment!
 using CarboKitten.Components: Denudation as D
 using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_function
 
+
+
 @testset "Components/Denudation" begin 
     @testset "dominant_facies" begin
         state = record_type(:State, D)(
@@ -66,6 +68,32 @@ using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_fu
                    5.0  1.0  3.0;
                    18.0  7.0  8.0].*u"m"
         @test slope_kernel(loc_min, dx) ≈ 0.0
+
+    end
+
+    @testset "slope_function" begin
+        test_box = Box{Periodic{2}}(grid_size=(5,5), phys_scale=1.0u"m")
+
+        wd_flat = ones(5,5).*u"m"
+
+        slope_fn = slope_function(test_box)
+        slope = Array{Float64}(undef, test_box.grid_size...)
+
+        slope_fn(wd_flat, slope, test_box.phys_scale)
+
+        @test all(slope .≈ 0.0)
+
+        wd_cons_x =[ 5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;].*u"m"
+        
+        slope_fn(wd_cons_x, slope, test_box.phys_scale)
+
+        # edges won't be the same bc. of periodic conditions
+        @test all(slope[2:end-1,2:end-1] .≈ 45.0)
+
 
     end
 

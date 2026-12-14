@@ -46,7 +46,7 @@ function denudator(input::Input, dt, box, facies)
         for idx in CartesianIndices(state.sediment_thickness)
             # empirical has no facies dependence
             if water_depth[idx] <= 0.0u"m" && state.sediment_thickness[idx] > 0.0u"m"
-                denudation_rate[idx] = empirical_denudation.(precip, slope[idx])
+                denudation_rate[idx] = empirical_denudation(precip, slope[idx])
             end
         end
         return denudation_rate.*dt

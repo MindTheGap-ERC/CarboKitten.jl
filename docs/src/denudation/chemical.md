@@ -1,5 +1,27 @@
 # Chemical dissolution
 
+```component-dag
+CarboKitten.Components.ChemicalDissolution
+```
+
+## Example usage
+
+The main [Denudation](denudation.md#how-to-use) section shows an example usage of the `ChemicalDissolution` model.  It adds the following parameters to the `Input` struct:
+- `precip`: precipitation in m/yr
+- `temp`: Temperature in K
+- `pco2`: CO2 
+- `reactionrate`:
+
+It also adds the following parameters to the `Facies` struct:
+- `transport_coefficient`:
+- `reactive_surface`:
+- `infiltration_coefficient`:
+
+The barrel plot shows the result of the example script:
+![Chemical Dissolution example barrel plot](../fig/chemical_dissolution_barrel_location_25.png)
+
+We can clearly see the sediments were removed as the thickness of sediments decrease at each regression cycle.
+
 ## Rationale
 
 The details could be found in paper by [Kaufmann2001](@cite).
@@ -62,111 +84,77 @@ The output of this function for the $K_H$ parameter is plotted below for a range
 <details><summary>Plotting code</summary>
 ```
 
-``` {.julia .task file=examples/denudation/dissolution-test.jl}
-#| requires: examples/denudation/dissolution-test.jl
+``` {.julia .task file=examples/denudation/dissolution-parameters.jl}
+#| requires: examples/denudation/dissolution-parameters.jl
 #| creates:
 #|   - docs/src/_fig/KHTemp.png
 #|   - docs/src/_fig/Equilibrium_Concs.png
 #|   - docs/src/_fig/DissolutionExample.png
 #| collect: figures
 
-module DissolutionSpec
+module DissolutionParameters
 using CairoMakie
 using Unitful
-using CarboKitten.Denudation.DissolutionMod: equilibrium, dissolution, karst_denudation_parameters
-using CarboKitten: Box
-using CarboKitten.Stencil: Periodic, Reflected, stencil
+using CarboKitten.Components.ChemicalDissolution: equilibrium, dissolution, karst_denudation_parameters, Facies, Input
+using CarboKitten: Box, Periodic
+using CarboKitten.Components.Common: in_units_of
 
-
-@kwdef struct facies
-    infiltration_coefficient :: Float64
-    mass_density :: typeof(1.0u"kg/m^3")
-    reactive_surface :: typeof(1.0u"m^2/m^3")
-end
-
-
-@kwdef struct Dissolution
-    temp :: Any
-    precip :: Float64
-    pco2 :: Float64
-    reactionrate :: Float64
-end
-
-@kwdef struct state
-    ca::Matrix{Int}
-end
 
 const BOX = Box{Periodic{2}}(grid_size=(5, 5), phys_scale=1.0u"km")
 
 
-const Facies = facies(infiltration_coefficient = 0.5,
+const FACIES = Facies(infiltration_coefficient = 0.5,
 mass_density = 2.73u"kg/m^3",
 reactive_surface = 1000u"m^2/m^3")
 
-const DIS = Dissolution(temp = 285,
-precip  = 1.0,
-pco2 = 10^(-1.5),
-reactionrate = 0.1)
+const DIS = Input(temp = 285.0u"K",
+precip  = 1.0u"m/yr",
+pco2 = 10^(-1.5)*u"atm",
+reactionrate = 0.1u"m/yr")
 
-const STATE = state(ca = 
-[ 0  0  1  0  0
-0  1  0  1  1
-0  0  1  0  1
-1  0  1  1  0
-1  1  1  1  0])
 
 const WD = -10 .* [ 0.0663001  0.115606  0.646196
 0.601523   0.130196  0.390821
-0.864734   0.902935  0.670354]
+0.864734   0.902935  0.670354] .*u"m"
 
 function main()
-    temp = collect(293:0.5:303)
+    temp = collect(293:0.5:303) .* u"K"
 
-    Eq_result = Array{Any,1}(undef,length(temp))
-    Para_result = Array{Any,1}(undef,length(temp))
-    Dis_result = Array{Any,1}(undef,length(temp))
-    Dis_result_wd = Array{Any,1}(undef,length(WD))
-
-    for i in eachindex(temp)
-        Para_result[i] = karst_denudation_parameters(temp[i])
-    end
+    Para_result = [karst_denudation_parameters(t) for t in temp]
     Para_result_KH = [x.KH for x in Para_result]
 
-    for i in eachindex(temp)
-       Eq_result[i] =  equilibrium(temp[i],DIS.pco2,DIS.precip,Facies)
-    end
+
+    Eq_result = [equilibrium(t, DIS.pco2, DIS.precip, FACIES) for t in temp]
     Eq_result_concs = [x.concentration for x in Eq_result]
-    for i in eachindex(temp)
-        Dis_result[i] = dissolution(temp[i],DIS.precip,DIS.pco2,DIS.reactionrate,WD[1],Facies)
-    end
-    Dis_result
-    for i in eachindex(WD)
-        Dis_result_wd[i] = dissolution(temp[1],DIS.precip,DIS.pco2,DIS.reactionrate,WD[i],Facies)
-    end
-    Dis_result_wd
+
+    Dis_result = [dissolution(t, DIS.precip, DIS.pco2, DIS.reactionrate, WD[1],FACIES) for t in temp]
+
+
+    Dis_result_wd = [dissolution(temp[1], DIS.precip, DIS.pco2, DIS.reactionrate, wd, FACIES) for wd in WD]
+
 
     fig1 = Figure()
     ax1 = Axis(fig1[1,1],xlabel="Temp (K)", ylabel=" concentration (mol/L)")
-    lines!(ax1,temp,Eq_result_concs)
+    lines!(ax1,temp|>in_units_of(u"K"), Eq_result_concs|>in_units_of(u"M"))
     save("docs/src/_fig/Equilibrium_Concs.png",fig1)
 
     fig2 = Figure()
     ax2 = Axis(fig2[1,1],xlabel="Temp (K)", ylabel="KH")
-    lines!(ax2,temp,Para_result_KH)
+    lines!(ax2,temp|>in_units_of(u"K"),Para_result_KH|>in_units_of(u"M/atm"))
     save("docs/src/_fig/KHTemp.png",fig2)
 
     fig3 = Figure()
     ax3 = Axis(fig3[1,1],xlabel="Temp (K)", ylabel="Denudation rates (m/Myr)")
-    lines!(ax3,temp,Dis_result)
+    lines!(ax3,temp|>in_units_of(u"K"),Dis_result|>in_units_of(u"m/Myr"))
 
     ax4 = Axis(fig3[1,2],xlabel="Water Depth (m)", ylabel="Denudation rates (m/Myr)")
-    scatter!(ax4,vec(WD),Dis_result_wd)
+    scatter!(ax4, reshape(WD|>in_units_of(u"m"),9), reshape(Dis_result_wd|>in_units_of(u"m/Myr"),9))
     fig3
     save("docs/src/_fig/DissolutionExample.png",fig3)
 end
 end
 
-DissolutionSpec.main()
+DissolutionParameters.main()
 ```
 ```@raw html
 </details>
@@ -321,10 +309,104 @@ end
 end
 ```
 
+### Tests
 
-## Result example
-The resultant figures of chemical dissolution is presented below:
-![Chemical Dissolution example barrel plot](../fig/dissolution_barrel_location_25.png)
+The following test sets up a simple model state and verifies that the denudation rate is higher for a higher CO2 concentration:
 
-We can clearly see the sediments were removed as the thickness of sediments decrease at each regression cycle.
+```{.julia file=test/Components/ChemicalDissolutionSpec.jl}
+module ChemicalDissolutionSpec
+
+using Test
+using Unitful
+
+using CarboKitten
+using CarboKitten.Components.Common: record_type
+using CarboKitten.Components: ChemicalDissolution
+using CarboKitten.Production: NoProduction
+using CarboKitten.Components.Denudation: slope_function, denudation, redistribution
+
+
+@testset "Components/ChemicalDissolution" begin 
+    # select the ChemicalDissolution component
+    INPUT = record_type(:Input, ALCAP, ChemicalDissolution)
+    FACIES = record_type(:Facies, ALCAP, ChemicalDissolution)
+
+    test_facies = [
+            FACIES(viability_range = (4, 10),
+            activation_range = (6, 10),
+            production = NoProduction(),
+            transport_coefficient=50u"m/yr",
+            reactive_surface = 1000u"m^2/m^3",
+            mass_density = 2730u"kg/m^3",
+            infiltration_coefficient= 0.5,
+            initial_sediment=2.0u"m"),
+
+            FACIES(viability_range = (4, 10),
+            activation_range = (6, 10),
+            production = NoProduction(),
+            transport_coefficient= 50u"m/yr",
+            reactive_surface = 1000u"m^2/m^3",
+            mass_density = 2730u"kg/m^3",
+            infiltration_coefficient= 0.5,
+            initial_sediment=2.0u"m"),
+
+            FACIES(viability_range = (4, 10),
+            activation_range = (6, 10),
+            production = NoProduction(),
+            transport_coefficient= 50u"m/yr",
+            reactive_surface = 1000u"m^2/m^3",
+            mass_density = 2730u"kg/m^3",
+            infiltration_coefficient= 0.5,
+            initial_sediment=2.0u"m"
+            )
+        ]
+
+    diss_test_input(sea_level; temp = 293.0u"K", precip = 1.0u"m/yr",
+                    pco2 = 10^(-1.5)*u"atm",reactionrate = 2e-3u"m/yr") = 
+                    INPUT(
+                        tag="den_test",
+                        box=Box{Periodic{2}}(grid_size=(5, 5), phys_scale=1.0u"km"),
+                        time=TimeProperties(
+                            Δt = 200.0u"yr",
+                            steps = 10),
+                        output=Dict(:profile => OutputSpec(slice=(:, 2), write_interval=1)),
+                        ca_interval=1,
+                        initial_topography=(x,y) -> -15.0u"m",
+                        sea_level=sea_level, 
+                        subsidence_rate=0.0u"m/Myr",
+                        facies=test_facies,
+                        insolation=400.0u"W/m^2",
+                        temp=temp,
+                        precip=precip,
+                        pco2=pco2,
+                        reactionrate=reactionrate)
+
+    @testset "Dissolution CO2" begin
+
+        water_depth = -100 .* [ 0.989943  0.48076   0.518983  0.997996   0.895681;
+                        0.872733  0.208779  0.882917  0.550494   0.674066;
+                        0.57987   0.619433  0.769506  0.593786   0.856186;
+                        0.407728  0.469545  0.896348  0.473817   0.797112;
+                        0.610194  0.921632  0.322729  0.0103646  0.691191].*u"m"
+
+        water_depth_flat = -0.5 .* ones(5,5) .* u"m"
+
+        # create test inputs
+        HIGH_CO2 = diss_test_input(water_depth)
+        LOW_CO2 = diss_test_input(water_depth, pco2=10^(-2.5)*u"atm")
+
+        STATE_HCO2 = ALCAP.initial_state(HIGH_CO2)
+        denudation_mass_HCO2 = denudation(HIGH_CO2)(STATE_HCO2, water_depth)
+
+        STATE_LCO2 = ALCAP.initial_state(LOW_CO2)
+        denudation_mass_LCO2 = denudation(LOW_CO2)(STATE_LCO2, water_depth)
+
+        @test sum(denudation_mass_HCO2) > sum(denudation_mass_LCO2)
+
+
+    end
+end
+
+end
+```
 

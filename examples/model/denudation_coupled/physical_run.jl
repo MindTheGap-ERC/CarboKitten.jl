@@ -1,5 +1,6 @@
-module Script
+# ~/~ begin <<docs/src/denudation/physical_erosion.md#examples/model/denudation_coupled/physical_run.jl>>[init]
 
+module Script
 
 using Unitful
 using CarboKitten
@@ -7,50 +8,43 @@ using CarboKitten.Components.Common: record_type
 using CarboKitten.Components: PhysicalErosion
 using CarboKitten.Production
 
-using CarboKitten.Export: data_export, read_slice, CSV
-using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
-
-
+# ~/~ begin <<docs/src/denudation/physical_erosion.md#phys-example>>[init]
 const PE_INPUT = record_type(:Input, ALCAP, PhysicalErosion)
 const PE_Facies = record_type(:Facies, ALCAP, PhysicalErosion)
+# ~/~ end
 
 
-facies(erodibility, infiltration_coefficient) = [
+const FACIES = [
     PE_Facies(
         production=Production.EXAMPLE[:euphotic],
         name="euphotic",
         transport_coefficient=50.0u"m/yr",
-        infiltration_coefficient=infiltration_coefficient[1],
-        erodibility=erodibility[1]
+        infiltration_coefficient=0.5,
+        erodibility=0.01u"m/yr"
         ),
     PE_Facies(
         production=Production.EXAMPLE[:oligophotic],
         name="oligophotic",
         transport_coefficient=30.0u"m/yr",
-        infiltration_coefficient=infiltration_coefficient[2],
-        erodibility=erodibility[2]
+        infiltration_coefficient=0.5,
+        erodibility=0.01u"m/yr"
         ),
     PE_Facies(
         production=Production.EXAMPLE[:aphotic],
         name="aphotic",
         transport_coefficient=10.0u"m/yr",
-        infiltration_coefficient=infiltration_coefficient[3],
-        erodibility=erodibility[3]
+        infiltration_coefficient=0.5,
+        erodibility=0.01u"m/yr"
         )
 ]
 
-function main()
+const PATH = "data/output"
+const TAG = "physical_erosion"
 
-    PATH = "data/output"
-    TAG = "physical_erosion"
+const PERIOD = 0.2u"Myr"
+const AMPLITUDE = 20.0u"m"
 
-    PERIOD = 0.2u"Myr"
-    AMPLITUDE = 20.0u"m"
-
-    ERODIBILITY = [0.01u"m/yr", 0.01u"m/yr", 0.01u"m/yr"]
-    INF = [0.5, 0.5, 0.5]
-
-    INPUT = PE_INPUT(
+const INPUT = PE_INPUT(
         tag=TAG,
         box=Box{Coast}(grid_size=(100, 50), phys_scale=150.0u"m"),
         time=TimeProperties(
@@ -68,22 +62,13 @@ function main()
         sediment_buffer_size=50,
         depositional_resolution=0.5u"m",
         lithification_time=100.0u"yr",
-        facies=facies(ERODIBILITY, INF)
-    )
+        facies=FACIES)
 
 
+function main()
     run_model(Model{ALCAP}, INPUT, "$(PATH)/$(TAG).h5")
-    header, profile = read_slice("$(PATH)/$(TAG).h5", :profile)
-    columns = [profile[i] for i in 10:20:70]
-    data_export(
-        CSV(:sediment_accumulation_curve => "$(PATH)/$(TAG)_sac.csv",
-            :age_depth_model => "$(PATH)/$(TAG)_adm.csv",
-            :stratigraphic_column => "$(PATH)/$(TAG)_sc.csv",
-            :water_depth => "$(PATH)/$(TAG)_wd.csv",
-            :metadata => "$(PATH)/$(TAG).toml"),
-         header,
-         columns)
 end
 end
 
 Script.main()
+# ~/~ end

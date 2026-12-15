@@ -1,3 +1,4 @@
+# ~/~ begin <<docs/src/denudation/chemical.md#test/Components/ChemicalDissolutionSpec.jl>>[init]
 module ChemicalDissolutionSpec
 
 using Test
@@ -74,7 +75,7 @@ using CarboKitten.Components.Denudation: slope_function, denudation, redistribut
                         0.610194  0.921632  0.322729  0.0103646  0.691191].*u"m"
 
         water_depth_flat = -0.5 .* ones(5,5) .* u"m"
-        
+
         # create test inputs
         HIGH_CO2 = diss_test_input(water_depth)
         LOW_CO2 = diss_test_input(water_depth, pco2=10^(-2.5)*u"atm")
@@ -92,3 +93,4 @@ using CarboKitten.Components.Denudation: slope_function, denudation, redistribut
 end
 
 end
+# ~/~ end

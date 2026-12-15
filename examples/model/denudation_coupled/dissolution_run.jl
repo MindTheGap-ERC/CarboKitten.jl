@@ -1,58 +1,57 @@
+# ~/~ begin <<docs/src/denudation/denudation.md#examples/model/denudation_coupled/dissolution_run.jl>>[init]
+
 module Script
 
 using Unitful
 using CarboKitten
-using CarboKitten.Components.Common: record_type
+
 using CarboKitten.Components: ChemicalDissolution
 using CarboKitten.Production
 
-using CarboKitten.Export: data_export, CSV, read_slice
-using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
-
+# ~/~ begin <<docs/src/denudation/denudation.md#chem-diss-example>>[init]
+using CarboKitten.Components.Common: record_type
 
 const INPUT = record_type(:Input, ALCAP, ChemicalDissolution)
-const CD_Facies = record_type(:Facies, ALCAP, ChemicalDissolution)
+const FACIES = record_type(:Facies, ALCAP, ChemicalDissolution)
+# ~/~ end
 
-facies(reactive_surface, mass_density, infiltration_coefficient) = [
-    CD_Facies(
+# ~/~ begin <<docs/src/denudation/denudation.md#chem-diss-facies>>[init]
+const example_facies = [
+    FACIES(
         production=Production.EXAMPLE[:euphotic],
         name="euphotic",
         transport_coefficient=50.0u"m/yr",
-        reactive_surface=reactive_surface[1],
-        mass_density=mass_density[1],
-        infiltration_coefficient=infiltration_coefficient[1],
+        reactive_surface=10.0u"m^2/m^3",
+        mass_density=2730.0u"kg/m^3",
+        infiltration_coefficient=0.5,
         ),
-    CD_Facies(
+    FACIES(
         production=Production.EXAMPLE[:oligophotic],
         name="oligophotic",
         transport_coefficient=30.0u"m/yr",
-        reactive_surface=reactive_surface[2],
-        mass_density=mass_density[2],
-        infiltration_coefficient=infiltration_coefficient[2],
+        reactive_surface=10.0u"m^2/m^3",
+        mass_density=2730.0u"kg/m^3",
+        infiltration_coefficient=0.5,
         ),
-    CD_Facies(
+    FACIES(
         production=Production.EXAMPLE[:aphotic],
         name="aphotic",
         transport_coefficient=10.0u"m/yr",
-        reactive_surface=reactive_surface[3],
-        mass_density=mass_density[3],
-        infiltration_coefficient=infiltration_coefficient[3],
+        reactive_surface=10.0u"m^2/m^3",
+        mass_density=2730.0u"kg/m^3",
+        infiltration_coefficient=0.5,
         )
 ]
+# ~/~ end
 
-function main()
+# ~/~ begin <<docs/src/denudation/denudation.md#chem-diss-input>>[init]
+const PATH = "data/output"
+const TAG = "chemical_dissolution"
 
-    PATH = "data/output"
-    TAG = "chemical_dissolution"
+const PERIOD = 0.2u"Myr"
+const AMPLITUDE = 20.0u"m"
 
-    PERIOD = 0.2u"Myr"
-    AMPLITUDE = 20.0u"m"
-
-    SURF = [10u"m^2/m^3", 10u"m^2/m^3", 10u"m^2/m^3"]
-    DENS = [2730u"kg/m^3", 2730u"kg/m^3", 2730u"kg/m^3"]
-    INF = [0.5, 0.5, 0.5]
-
-    input = INPUT(
+const example_input = INPUT(
         tag=TAG,
         box=Box{Coast}(grid_size=(100, 50), phys_scale=150.0u"m"),
         time=TimeProperties(
@@ -70,26 +69,18 @@ function main()
         sediment_buffer_size=50,
         depositional_resolution=0.5u"m",
         lithification_time=100.0u"yr",
-        facies=facies(SURF, DENS, INF),
+        facies=example_facies,
         temp=293.0u"K",
         precip=1.0u"m/yr",
         pco2=10^(-2.5) * u"atm",
         reactionrate=2e-3u"m/yr"
     )
+# ~/~ end
 
-
-    run_model(Model{ALCAP}, input, "$(PATH)/$(TAG).h5")
-    header, profile = read_slice("$(PATH)/$(TAG).h5", :profile)
-    columns = [profile[i] for i in 10:20:70]
-    data_export(
-        CSV(:sediment_accumulation_curve => "$(PATH)/$(TAG)_sac.csv",
-            :age_depth_model => "$(PATH)/$(TAG)_adm.csv",
-            :stratigraphic_column => "$(PATH)/$(TAG)_sc.csv",
-            :water_depth => "$(PATH)/$(TAG)_wd.csv",
-            :metadata => "$(PATH)/$(TAG).toml"),
-         header,
-         columns)
+function main()
+    run_model(Model{ALCAP}, example_input, "$(PATH)/$(TAG).h5")
 end
 end
 
 Script.main()
+# ~/~ end

@@ -1,3 +1,4 @@
+# ~/~ begin <<docs/src/denudation/empirical.md#test/Components/EmpiricalDenudationSpec.jl>>[init]
 module EmpiricalDenudationSpec
 
 using Test
@@ -11,7 +12,6 @@ using CarboKitten.Components.Denudation: slope_function, denudation, redistribut
 
 
 @testset "Components/EmpiricalDendudation" begin 
-    # select the ChemicalDissolution component
     INPUT = record_type(:Input, ALCAP, EmpiricalDenudation)
     FACIES = record_type(:Facies, ALCAP, EmpiricalDenudation)
 
@@ -53,7 +53,7 @@ using CarboKitten.Components.Denudation: slope_function, denudation, redistribut
                         precip=precip)
 
     @testset "EmpiricalDissolution" begin
-        
+
         water_depth = -100 .* [ 0.989943  0.48076   0.518983  0.997996   0.895681;
                         0.872733  0.208779  0.882917  0.550494   0.674066;
                         0.57987   0.619433  0.769506  0.593786   0.856186;
@@ -70,8 +70,10 @@ using CarboKitten.Components.Denudation: slope_function, denudation, redistribut
         denudation_mass_LP = denudation(LOW_precip)(STATE_LP, water_depth)
 
         @test sum(denudation_mass_LP) < sum(denudation_mass_HP)
-        
+
     end
 end
 
 end
+
+# ~/~ end

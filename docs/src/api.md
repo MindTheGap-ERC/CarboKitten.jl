@@ -60,8 +60,7 @@ Modules = [CarboKitten.Utility, CarboKitten.Stencil]
 
 ```@autodocs
 Modules = [
-  CarboKitten.Denudation, CarboKitten.Denudation.Abstract,
-  CarboKitten.Denudation.NoDenudationMod
+  CarboKitten.Denudation
   ]
 ```
 

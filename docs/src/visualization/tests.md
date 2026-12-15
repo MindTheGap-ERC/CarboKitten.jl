@@ -25,7 +25,6 @@ We have the following examples for each model.
 - [CAP Example](../models/ca-with-production.md)
 - [ALCAP Example](../models/alcap.md)
 - [Without CA (ALP)](../models/without-ca.md)
-- TODO [With Denudation](../models/with-denudation.md)
 
 And some extras to stress test the visualization.
 

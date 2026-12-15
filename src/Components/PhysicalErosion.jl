@@ -29,7 +29,7 @@ const Amount = typeof(1.0u"m")
 
 # ~/~ begin <<docs/src/denudation/physical_erosion.md#physical-erosion>>[init]
 function physical_erosion(slope::Real, inf::Real, erodibility::Unitful.Velocity)
-    erodibility .* (1 - inf) .^ (1 / 3) .* slope .^ (2 / 3)
+    erodibility .* (1 - inf) .^ (1 / 3) .* slope .^ (2 / 3) # returns in m/yr! Should erodibility be in m/Myr instead??
 end
 # ~/~ end
 

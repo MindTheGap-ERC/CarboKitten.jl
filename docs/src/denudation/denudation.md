@@ -1,29 +1,172 @@
 # Denudation
 
-Denudation can be applied according to three approaches: modelling physical erosion, modelling chemical dissolution and estimating total denudation rates based on chlorine (Cl) isotope data.
+In CarboKitten denudation refers to the erosion of sediment above the sea level.  There are three different ways of calculating the denudation rates available:
 
 1. [Physical Erosion](physical_erosion.md)
 2. [Chemical Dissolution](chemical.md)
 3. [Empirical Denudation](empirical.md)
 
+These different methods are implemented as [Components](../components/components.md) and can be used with either the ALCAP model or the WithoutCA model.  Each of the denudation methods adds some new arguments to `Input` or `Facies` or both, see the sections on each type for a description of what each denudation type requires.
+
 ## How to use?
 
-In CarboKitten, you choose which type of the three approaches you apply. Please see the examples to do this.
+To demonstrate how to include denduation in a model run, here we will show an example using the `ChemicalDissolution` denudation model.
 
-In the `examples/model/denudation_coupled/` folder of the repository, you find `dissolution_run.jl`, `empirical_run.jl`,`physical_run.jl` for chemical dissolution, empirical denudation or physical denudation, respectively. These files use the sine curve as sea level curve input. The following values of the denudation approach argument are possible:
+The default ALCAP model uses no denudation, to select a different denudation type, we compose the `Input` and `Facies` structs using our choice of denudation model as follows:
 
-- `NoDenudation` means no erosion and is used for debugging only.
-- `Dissolution` means chemical dissolution. The default input parameters are: Temperature = 273K, precipitation = 1000 mm/yr, atmospheric $CO_2$ partial pressure = $10^{-1.5}*$ ATM, and reaction rate = 0.002 m/yr.
-- `PhysicalErosion` means physical erosion and sediments redistribution. The default parameters is erodability = 0.001 m/yr.
-- `EmpiricalDenudation` means total denudation calculated based on empirical relationship by Cl isotope observations. The default input parameter is: precipitation = 1000 mm/yr.
+```{.julia #chem-diss-example}
+using CarboKitten.Components.Common: record_type
 
-You can change your denudation approach in `const DENUDATION`.
+const INPUT = record_type(:Input, ALCAP, ChemicalDissolution)
+const FACIES = record_type(:Facies, ALCAP, ChemicalDissolution)
+```
 
-After running the examples, it is recommended to use `denudation_plot.jl` to visualize the sediment accumulation curve and the associated stratigraphic columns. You can change two `const` in the `denudation_plot.jl` as you wish.
+We can then set up our model in the same way as usual, but now using our newly composed `INPUT` and `FACIES` structs, instead of the default `ALCAP` ones.  For the `FACIES` the chemical dissolution denudation model requires three new facies parameters: `reactive_surface`, `mass_density` and `infiltration_coefficient`:
 
-## Common features
+```{.julia #chem-diss-facies}
+const example_facies = [
+    FACIES(
+        production=Production.EXAMPLE[:euphotic],
+        name="euphotic",
+        transport_coefficient=50.0u"m/yr",
+        reactive_surface=10.0u"m^2/m^3",
+        mass_density=2730.0u"kg/m^3",
+        infiltration_coefficient=0.5,
+        ),
+    FACIES(
+        production=Production.EXAMPLE[:oligophotic],
+        name="oligophotic",
+        transport_coefficient=30.0u"m/yr",
+        reactive_surface=10.0u"m^2/m^3",
+        mass_density=2730.0u"kg/m^3",
+        infiltration_coefficient=0.5,
+        ),
+    FACIES(
+        production=Production.EXAMPLE[:aphotic],
+        name="aphotic",
+        transport_coefficient=10.0u"m/yr",
+        reactive_surface=10.0u"m^2/m^3",
+        mass_density=2730.0u"kg/m^3",
+        infiltration_coefficient=0.5,
+        )
+]
+```
 
-There are some functions/properties that appear in several of the dendudation models.
+It also requires four new parameters in the `INPUT` struct: `temp`, `precip`, `pco2` and `reactionrate`.  Here we also specify a sinusoidal sea level curve, so that we are likely to get periods where the platform is exposed and denudation can occur:
+
+```{.julia #chem-diss-input}
+const PATH = "data/output"
+const TAG = "chemical_dissolution"
+
+const PERIOD = 0.2u"Myr"
+const AMPLITUDE = 20.0u"m"
+
+const example_input = INPUT(
+        tag=TAG,
+        box=Box{Coast}(grid_size=(100, 50), phys_scale=150.0u"m"),
+        time=TimeProperties(
+            Δt=0.0002u"Myr",
+            steps=5000),
+        output=Dict(
+            :topography => OutputSpec(slice=(:,:), write_interval=10),
+            :profile => OutputSpec(slice=(:, 25), write_interval=1)),
+        ca_interval=1,
+        initial_topography=(x, y) -> -x / 300.0,
+        sea_level=t -> AMPLITUDE * sin(2π * t / PERIOD),
+        subsidence_rate=20.0u"m/Myr",
+        disintegration_rate=500.0u"m/Myr",
+        insolation=400.0u"W/m^2",
+        sediment_buffer_size=50,
+        depositional_resolution=0.5u"m",
+        lithification_time=100.0u"yr",
+        facies=example_facies,
+        temp=293.0u"K",
+        precip=1.0u"m/yr",
+        pco2=10^(-2.5) * u"atm",
+        reactionrate=2e-3u"m/yr"
+    )
+```
+
+We can then run the model in the same way as the default ALCAP model:
+
+``` {.julia .task file=examples/model/denudation_coupled/dissolution_run.jl}
+#| requires: src/Models/ALCAP.jl
+#| creates: data/output/chemical_dissolution.h5
+
+module Script
+
+using Unitful
+using CarboKitten
+
+using CarboKitten.Components: ChemicalDissolution
+using CarboKitten.Production
+
+<<chem-diss-example>>
+
+<<chem-diss-facies>>
+
+<<chem-diss-input>>
+
+function main()
+    run_model(Model{ALCAP}, example_input, "$(PATH)/$(TAG).h5")
+end
+end
+
+Script.main()
+```
+We can plot a summary,
+
+![Summary ALCAP with ChemicalDissolution](../fig/chemical_dissolution_summary.png)
+
+and also a barrel plot, where we see the erosion of sediment at each point where the platform is exposed:
+
+![Barrel plot ALCAP with ChemicalDissolution](../fig/chemical_dissolution_barrel_location_25.png)
+
+
+```@raw html
+<details><summary>Plotting code</summary>
+```
+
+``` {.julia .task file=examples/model/denudation_coupled/dissolution_plot.jl}
+#| creates: docs/src/_fig/chemical_dissolution_summary.png
+#|          docs/src/_fig/chemical_dissolution_barrel_location_25.png
+#| requires: data/output/chemical_dissolution.h5
+#|           examples/model/denudation_coupled/denudation_plot.jl
+#| collect: figures
+
+using CairoMakie
+using CarboKitten.Visualization: summary_plot
+using CarboKitten.Export: read_slice
+
+using Unitful
+
+include("denudation_plot.jl")
+using .DenudationPlot: plot_barrel
+
+
+const den_type = "chemical_dissolution"
+const save_path = "docs/src/_fig"
+
+const HDF5_file = "data/output/$(den_type).h5"
+
+header, data = read_slice(HDF5_file, :profile)
+
+const location = 25
+
+save("$(save_path)/$(den_type)_barrel_location_$(location).png", plot_barrel(header, data, location))
+save("docs/src/_fig/$(den_type)_summary.png", summary_plot(HDF5_file))
+
+```
+```@raw html
+</details>
+```
+
+Examples for the `EmpiricalDenduation` and `PhysicalErosion` denudation implementations can be found in the specific sections, the only differences with this example are the required parameters in `Input` and `Facies`.
+
+
+## Denudation Component
+
+Deundation is implemented as a role, meaning that each different type of denudation is created as a Component and must provide an implementation of the `denudator` and `redistributor` functions, which the general `Denudation` component then applies in the general `denudation` and `redistribution` functions.  The `Denudation` component also contains functions that are required by more than one of the denudation types:
 
 ### Slope
 
@@ -42,7 +185,7 @@ function slope_kernel(w::AbstractMatrix, cellsize)
 end
 ```
 
-`slope_function` then returns a `stencil` operation that can then be used to apply this to the water depth array:
+`slope_function` then returns a `stencil` operation that can then be used to apply this to the whole water depth array:
 
 ```{.julia #denudation-slope}
 function slope_function(box::Box{BT}) where {BT<:Boundary}
@@ -70,7 +213,7 @@ end
 ```
 
 
-## Denudation Component
+### Implementation
 
 ```{.julia file=src/Components/Denudation.jl}
 @component module Denudation
@@ -94,57 +237,15 @@ end
     end
 
     function redistribution(input::AbstractInput)
-        # maybe we can restructure to not need box?
         return redistributor(input, input.box)
     end
 
 end
 ```
 
+## No Denudation
 
-## Tests for three modes of denudation
-
-In this module, 7 tests are implemented.
-
-Test 1:
-
-```julia
-@test sum(denudation_mass_LOW_T) < sum(denudation_mass_HIGH_T)
-```
-
-This means that higher temperature would dissolve faster than the colder scenario. It tests the Dissolution mode.
-
-Test2:
-
-```julia
-@test sum(denudation_mass_LOW_P) < sum(denudation_mass_HIGH_P)
-```
-
-This means more humid scenario has higher denudation rates than the arid scenario. This tests emperical denudation mode.
-
-Test 3:
-
-```julia
-@test sum(denudation_mass_phys) > sum(denudation_mass_phys_flat)
-```
-
-This means more topography has higher denudation rates than the flatter topography. This tests physical erosion.
-
-Test 4:
-
-```julia
-@test sum(denudation_mass_phys) ≈ sum(redistribution_mass)
-```
-
-This means in physical erosion mode, the total amount of eroded material = the total amount of redistributed material. In this case, boundary condition of 'Periodic has been used.
-
-Test 5 to 7 are regression tests: the outputs from the module is similar to the values calculated by calculator.
-
-## API
-
-TODO: describe new API/structure
-
-### No Denudation
+The default denudation model is `NoDenudation`, which does not apply denudation.
 
 ```{.julia file=src/Components/NoDenudation.jl}
 @component module NoDenudation
@@ -175,6 +276,129 @@ end
 
 
 default_implementation(::Type{AbstractDenudation}) = NoDenudation
+
+end
+```
+
+## Tests
+
+### Denudation Component
+
+```{.julia file=test/Components/DenudationSpec.jl}
+module DenudationSpec
+using Test
+using Unitful
+
+using CarboKitten
+using CarboKitten.Components.Common
+using CarboKitten.Components.SedimentBuffer: push_sediment!
+using CarboKitten.Components: Denudation as D
+using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_function
+
+
+
+@testset "Components/Denudation" begin 
+    @testset "dominant_facies" begin
+        state = record_type(:State, D)(
+            step=0,
+            bathymetry=zeros(Height, 3,3),
+            sediment_thickness=zeros(Height, 3,3),
+            sediment_buffer = zeros(Float64,10,3,3,3)
+        )
+        some_sed = zeros(Float64,3,3,3)
+        some_sed[1,:,:] .+= 1.0
+        push_sediment!(state, some_sed)
+        @test dominant_facies(state, CartesianIndex(1,1), 2.0) == 1    
+
+        some_sed[2,:,:] .+= 2.0 
+        push_sediment!(state, some_sed)
+        @test dominant_facies(state, CartesianIndex(1,1), 2.0) == 2
+
+        some_sed[3,:,:] .+= 3.0 
+        push_sediment!(state, some_sed)
+        @test dominant_facies(state, CartesianIndex(1,1), 2.0) == 3
+
+        # if there's no maximum, takes the first index
+        same_sed = ones(Float64,3,3,3)
+        push_sediment!(state, same_sed)
+        @test dominant_facies(state, CartesianIndex(1,1), 2.0) == 1
+
+    end
+
+    @testset "slope_kernel" begin
+
+        dx = 1.0u"m"
+
+        flat = ones(3,3).*u"m"
+        @test slope_kernel(flat, dx) ≈ 0.0
+
+        cons_x = [ 5.0  4.0  3.0;
+                   5.0  4.0  3.0;
+                   5.0  4.0  3.0].*u"m"
+        @test slope_kernel(cons_x, dx) ≈ 45.0
+
+        cons_y = [ 5.0  5.0  5.0;
+                   4.0  4.0  4.0;
+                   3.0  3.0  3.0].*u"m"
+        @test slope_kernel(cons_y, dx) ≈ 45.0
+
+        cons_xy = [5.0  4.0  3.0;
+                   6.0  5.0  4.0;
+                   7.0  6.0  5.0].*u"m"
+        @test slope_kernel(cons_xy, dx) ≈ atan(sqrt(2.0)) * (180.0 / π)
+
+        # smaller step
+        @test slope_kernel(cons_x, 0.5u"m") ≈ atan(2.0) * (180.0 / π)
+
+        # local minimum
+        loc_min = [ 5.0  5.0  6.0;
+                   5.0  1.0  3.0;
+                   18.0  7.0  8.0].*u"m"
+        @test slope_kernel(loc_min, dx) ≈ 0.0
+
+    end
+
+    @testset "slope_function" begin
+        test_box = Box{Periodic{2}}(grid_size=(5,5), phys_scale=1.0u"m")
+
+        wd_flat = ones(5,5).*u"m"
+
+        slope_fn = slope_function(test_box)
+        slope = Array{Float64}(undef, test_box.grid_size...)
+
+        slope_fn(wd_flat, slope, test_box.phys_scale)
+
+        @test all(slope .≈ 0.0)
+
+        wd_cons_x =[ 5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;
+                   5.0  4.0  3.0  2.0  1.0;].*u"m"
+
+        slope_fn(wd_cons_x, slope, test_box.phys_scale)
+
+        # edges won't be the same bc. of periodic conditions
+        @test all(slope[2:end-1,2:end-1] .≈ 45.0)
+
+
+    end
+
+end
+
+end
+```
+
+### NoDenudation Component
+
+```{.julia file=test/Components/NoDenudationSpec.jl}
+module NoDenudationSpec
+using Test
+using Unitful
+
+using CarboKitten
+using CarboKitten.Components.Common
+
 
 end
 ```

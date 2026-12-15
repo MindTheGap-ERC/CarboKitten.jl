@@ -1,3 +1,4 @@
+# ~/~ begin <<docs/src/denudation/physical_erosion.md#test/Components/PhysicalErosionSpec.jl>>[init]
 module PhysicalErosionSpec
 
 using Test
@@ -57,7 +58,7 @@ using CarboKitten.Components.Denudation: denudation, redistribution
                     facies=test_facies,
                     insolation=400.0u"W/m^2")
 
-    
+
 
     @testset "physicalErosion" begin
 
@@ -68,7 +69,7 @@ using CarboKitten.Components.Denudation: denudation, redistribution
                     0.610194  0.921632  0.322729  0.0103646  0.691191].*u"m"
 
         water_depth_flat = -0.5 .* ones(5,5) .* u"m"
-    
+
         INP_Slope = phys_test_input(water_depth)
         INP_flat = phys_test_input(water_depth_flat)
 
@@ -85,7 +86,7 @@ using CarboKitten.Components.Denudation: denudation, redistribution
         denuded_sediment = Array{Amount, 3}(undef, 3, INP_Slope.box.grid_size...)
         denudation_mass_slope = denudation_mass_slope |>
                 x -> min.(x, STATE_slope.sediment_thickness)
-    
+
         pop_sediment(INP_Slope)(STATE_slope, denudation_mass_slope, denuded_sediment)
         redistribution_mass = redistribution(INP_Slope)(STATE_slope, water_depth, denuded_sediment)
         @test sum(denuded_sediment) ≈ sum(redistribution_mass)
@@ -116,5 +117,6 @@ using CarboKitten.Components.Denudation: denudation, redistribution
     end
 
 end
-
 end
+
+# ~/~ end

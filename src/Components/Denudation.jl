@@ -49,7 +49,6 @@
     end
 
     function redistribution(input::AbstractInput)
-        # maybe we can restructure to not need box?
         return redistributor(input, input.box)
     end
 

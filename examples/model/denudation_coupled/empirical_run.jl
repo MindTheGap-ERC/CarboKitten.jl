@@ -1,3 +1,5 @@
+# ~/~ begin <<docs/src/denudation/empirical.md#examples/model/denudation_coupled/empirical_run.jl>>[init]
+
 module Script
 
 
@@ -7,14 +9,14 @@ using CarboKitten.Components.Common: record_type
 using CarboKitten.Components: EmpiricalDenudation
 using CarboKitten.Production
 
-using CarboKitten.Export: data_export, CSV, read_slice
 using CarboKitten: Box, TimeProperties, OutputSpec, run_model, Model
 
-
+# ~/~ begin <<docs/src/denudation/empirical.md#empirical-example>>[init]
 const EMP_INPUT = record_type(:Input, ALCAP, EmpiricalDenudation)
 const EMP_Facies = record_type(:Facies, ALCAP, EmpiricalDenudation)
+# ~/~ end
 
-facies() = [
+const FACIES = [
     EMP_Facies(
         production=Production.EXAMPLE[:euphotic],
         name="euphotic",
@@ -32,15 +34,13 @@ facies() = [
         )
 ]
 
-function main()
+const PATH = "data/output"
+const TAG = "empirical_denudation"
 
-    PATH = "data/output"
-    TAG = "empirical_denudation"
+const PERIOD = 0.2u"Myr"
+const AMPLITUDE = 20.0u"m"
 
-    PERIOD = 0.2u"Myr"
-    AMPLITUDE = 20.0u"m"
-
-    INPUT = EMP_INPUT(
+const INPUT = EMP_INPUT(
         tag=TAG,
         box=Box{Coast}(grid_size=(100, 50), phys_scale=150.0u"m"),
         time=TimeProperties(
@@ -58,22 +58,15 @@ function main()
         sediment_buffer_size=50,
         depositional_resolution=0.5u"m",
         lithification_time=100.0u"yr",
-        facies=facies(),
+        facies=FACIES,
         precip=1.0u"m/yr"
     )
 
+function main()
     run_model(Model{ALCAP}, INPUT, "$(PATH)/$(TAG).h5")
-    header, profile = read_slice("$(PATH)/$(TAG).h5", :profile)
-    columns = [profile[i] for i in 10:20:70]
-    data_export(
-        CSV(:sediment_accumulation_curve => "$(PATH)/$(TAG)_sac.csv",
-            :age_depth_model => "$(PATH)/$(TAG)_adm.csv",
-            :stratigraphic_column => "$(PATH)/$(TAG)_sc.csv",
-            :water_depth => "$(PATH)/$(TAG)_wd.csv",
-            :metadata => "$(PATH)/$(TAG).toml"),
-         header,
-         columns)
 end
 end
 
 Script.main()
+
+# ~/~ end

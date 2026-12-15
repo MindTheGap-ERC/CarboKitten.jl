@@ -15,18 +15,18 @@ Role for components that implement a denudation model.
 abstract type AbstractDenudation end
 
 """
-    denudation(input)
+    denudator(input)
 
-Computes the denudation for a single time-step, given denudation parameters `param` and a simulation state `state`. `param` should have a `DenudationType` type and `state` should contain the `height` property and `sealevel`.
+Computes the denudation for a single time-step.
 
-Returns denudation mass in units of meters.
+Returns function that takes state, water_depth, which computes the denudation for a single time-step.
 """
 function denudator end
 
 """
-    redistribution(input)
+    redistributor(input)
 
-Takes `state`, `water_depth` in meters and `denudation_mass` as a 3D array (facies, x and y coordinates) in units of meters.
+Returns function that takes state, water_depth, denudation_mass, which computes the resdistribution of denuded sediment into neighbouring cells for a single timestep.
 """
 function redistributor end
 

@@ -1,3 +1,4 @@
+# ~/~ begin <<docs/src/denudation/denudation.md#test/Components/DenudationSpec.jl>>[init]
 module DenudationSpec
 using Test
 using Unitful
@@ -39,7 +40,7 @@ using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_fu
     end
 
     @testset "slope_kernel" begin
-        
+
         dx = 1.0u"m"
 
         flat = ones(3,3).*u"m"
@@ -88,7 +89,7 @@ using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_fu
                    5.0  4.0  3.0  2.0  1.0;
                    5.0  4.0  3.0  2.0  1.0;
                    5.0  4.0  3.0  2.0  1.0;].*u"m"
-        
+
         slope_fn(wd_cons_x, slope, test_box.phys_scale)
 
         # edges won't be the same bc. of periodic conditions
@@ -100,3 +101,4 @@ using CarboKitten.Components.Denudation: dominant_facies, slope_kernel, slope_fu
 end
 
 end
+# ~/~ end

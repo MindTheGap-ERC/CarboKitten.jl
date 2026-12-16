@@ -64,8 +64,8 @@ These parameters are calculated from temperature using the `karst_denudation_par
 
 ``` {.julia #karst-parameter-function}
 function karst_denudation_parameters(temp)
-    A = -0.4883 + 8.074 * 0.0001 * (temp/u"K" - 273.0)
-    B = -0.3241 + 1.6 * 0.0001 * (temp/u"K" - 273.0)
+    A = 0.4883 + 8.074 * 0.0001 * (temp/u"K" - 273.0)
+    B = 0.3241 + 1.6 * 0.0001 * (temp/u"K" - 273.0)
     IA = 0.1 # ion activity
     # M is mol/L
     (K1=10^(-356.3094 - (0.06091964u"K^-1" * temp) + (21834.37u"K" / temp) + (126.8339 * log10(temp/u"K")) - (1684915u"K^2" / (temp^2)))*u"M",
@@ -167,7 +167,7 @@ function equilibrium(temp, pco2, precip, facies)
     p = karst_denudation_parameters(temp)
     mass_density = facies.mass_density
     eq_c = (pco2 .* (p.K1 * p.KC * p.KH) ./ (4 * p.K2 * p.activity_Ca .* (p.activity_Alk)^2)) .^ (1 / 3)
-    eq_d = precip .* facies.infiltration_coefficient * 40u"kg/m^3/M" * 1000 .* eq_c ./ mass_density |> u"m/Myr"
+    eq_d = precip .* facies.infiltration_coefficient * 100.0u"kg/m^3/M" .* eq_c ./ mass_density
     (concentration=eq_c, denudation=eq_d)
 end
 ```
@@ -211,8 +211,7 @@ These equations are implemented as ```dissolution``` function:
 ``` {.julia #karst-dissolution-function}
 function dissolution(temp, precip, pco2, alpha, water_depth, facies)
     reactive_surface =  facies.reactive_surface
-    # what is the factor 100 for?  is is conversion m to cm?
-    λ = precip * 100 .* facies.infiltration_coefficient ./ (alpha .* reactive_surface)
+    λ = precip .* facies.infiltration_coefficient ./ (alpha .* reactive_surface)
     eq = equilibrium(temp, pco2, precip, facies) # pass ceq Deq from the last function
     eq.denudation .* (1 - (λ ./ -water_depth) .* (1 - exp.(water_depth ./ λ)))
 end

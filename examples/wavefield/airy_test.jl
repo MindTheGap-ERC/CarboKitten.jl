@@ -4,8 +4,9 @@ module AiryTest
 using Unitful
 using CarboKitten
 using CarboKitten.WaveField: AiryWaveField, AiryWaveComponent, energy_flux, transport_velocity
-using CairoMakie: Figure, Axis, linkaxes!, save
+using CairoMakie: Figure, Axis, linkxaxes!, linkyaxes!, lines!, hlines!, save
 using CarboKitten.Output.H5Reader: load_slice
+using CarboKitten.Output.Storage: sediment_thickness, section_axis
 using CarboKitten.Visualization: sediment_profile!
 
 # ── 1. Basic sanity: single swell ──────────────────────────────────────
@@ -78,18 +79,50 @@ end
 a = run_example(0.0u"m/yr")
 b = run_example(0.5u"m/yr")
 
-fig = Figure(size=(1000, 800))
+profile_a = load_slice(a, :profile)
+profile_b = load_slice(b, :profile)
 
-ax1 = Axis(fig[1, 1])
-ax2 = Axis(fig[2, 1])
+# Horizontal coordinates in kilometres
+x = ustrip.(u"km", section_axis(profile_a))
 
-sediment_profile!(ax1, load_slice(a, :profile))
-sediment_profile!(ax2, load_slice(b, :profile))
+# Final cumulative net sediment thickness in metres
+ha = ustrip.(u"m", sediment_thickness(profile_a)[:, end])
+hb = ustrip.(u"m", sediment_thickness(profile_b)[:, end])
 
-ax1.title = "Without wave-induced transport"
-ax2.title = "With wave-induced transport (0.5 m/yr)"
+# Thickness difference: wave simulation minus reference
+delta_h = hb .- ha
 
-linkaxes!(ax1, ax2)
+@assert length(x) == length(ha) == length(hb)
+@assert section_axis(profile_a) == section_axis(profile_b)
+
+fig = Figure(size=(1000, 1050))
+
+ax1 = Axis(fig[1, 1],
+    title="(a) Without wave-induced transport")
+
+ax2 = Axis(fig[2, 1],
+    title="(b) With wave-induced transport (0.5 m/yr)")
+
+ax3 = Axis(fig[3, 1],
+    title="(c) Difference in final sediment thickness",
+    xlabel="Distance (km)",
+    ylabel="Thickness difference (m)")
+
+sediment_profile!(ax1, profile_a)
+sediment_profile!(ax2, profile_b)
+
+ax1.title = "(a) Without wave-induced transport"
+ax2.title = "(b) With wave-induced transport (0.5 m/yr)"
+ax1.xlabel = "Distance (km)"
+ax2.xlabel = "Distance (km)"
+ax1.ylabel = "Elevation (m)"
+ax2.ylabel = "Elevation (m)"
+
+hlines!(ax3, [0.0]; color=:grey, linestyle=:dash)
+lines!(ax3, x, delta_h; color=:steelblue, linewidth=2)
+
+linkxaxes!(ax1, ax2, ax3)
+linkyaxes!(ax1, ax2)
 
 mkpath("docs/src/_fig")
 save("docs/src/_fig/wave_transport_comparison.png", fig)

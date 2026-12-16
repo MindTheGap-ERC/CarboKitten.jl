@@ -340,6 +340,7 @@ using CarboKitten
 using CarboKitten.Components.Common: record_type, Amount
 using CarboKitten.Components.SedimentBuffer: pop_sediment
 using CarboKitten.Components: PhysicalErosion
+using CarboKitten.Components.PhysicalErosion: redistribution_kernel, mass_erosion, total_mass_redistribution
 using CarboKitten.Production: NoProduction
 using CarboKitten.Components.Denudation: denudation, redistribution
 
@@ -446,6 +447,28 @@ using CarboKitten.Components.Denudation: denudation, redistribution
 
         # the mass should be conserved here
         @test sum(test_frame.deposition) ≈ eroded
+    end
+
+    @testset "redistribution kernel" begin
+        WD = [ 0.0663001  0.115606  0.646196
+               0.601523   0.130196  0.390821
+               0.864734   0.902935  0.670354] .* u"m"
+
+        WD_zeros = zeros(3,3) .* u"m"
+
+        Redis_kernel_result = redistribution_kernel(WD, 1.0u"m")
+        Redis_kernel_result_zeros = redistribution_kernel(WD_zeros, 1.0u"m")
+
+        # test the normalization of the redist. kernel
+        @test sum(Redis_kernel_result) == 1.0
+        # test all zero waterdepth
+        @test all(Redis_kernel_result_zeros .== zeros(3,3))
+
+        BOX = Box{Periodic{2}}(grid_size=(3, 3), phys_scale=1.0u"km")
+        DENU_MASS = 2*ones(4,4)
+
+        # the mass redistributed around the cell should be the same as the mass loss in the cell
+        @test mass_erosion(BOX, DENU_MASS, WD, CartesianIndex(2,2)) |> sum ≈ DENU_MASS[2,2]
     end
 
 end

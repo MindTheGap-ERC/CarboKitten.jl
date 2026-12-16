@@ -55,7 +55,6 @@ function redistribution_kernel(w::AbstractArray, cellsize)
     end
 end
 
-# is this a stencil operation? why not using stencil
 function mass_erosion(box::Box{BT}, denudation_mass, water_depth, i::CartesianIndex) where {BT<:Boundary{2}}
     wd = zeros(typeof(1.0u"m"), 3, 3)
     for (k, Δi) in enumerate(CartesianIndices((-1:1, -1:1)))
